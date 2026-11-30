@@ -66,12 +66,9 @@ function scheduleDaily(hour, minute, label, task) {
 export async function initializeScheduler(bot) {
 	scheduleDaily(21, 0, "daily status prompt", () => sendDailyPrompt(bot));
 
-	// Shortly after midnight the "today" sensor must reset to unset, and any
-	// year sensor Home Assistant has dropped gets re-pushed. On 1 January this
-	// is also what publishes the newly completed year.
-	scheduleDaily(0, 5, "Home Assistant refresh", () =>
-		syncHomeAssistant({ pastYears: "missing" }),
-	);
+	// Shortly after midnight the "today" sensor must reset to unset. On
+	// 1 January this is also what publishes the newly completed year.
+	scheduleDaily(0, 5, "Home Assistant refresh", () => syncHomeAssistant());
 }
 
 // Telegram from the home server occasionally stalls; one slow request must

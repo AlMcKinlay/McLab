@@ -8,81 +8,75 @@ import {
 	toDateKey,
 } from "./notion.js";
 
-// Pushes tracker state into Home Assistant over its REST API. States set this
-// way are not persisted across a Home Assistant restart, so pastYears "missing"
-// re-pushes any year sensor that has disappeared without hitting Notion for
-// the ones that are still there.
+// Pushes tracker state to a Home Assistant webhook that feeds trigger-based
+// template sensors. Those sensors persist to disk, so unlike states set via
+// /api/states they survive a Home Assistant restart. Every push carries every
+// year: completed years are fetched from Notion once per bot process and
+// cached, so the daily Notion cost stays at the current year only.
 const HA_TIMEOUT_MS = 5000;
-const TODAY_ENTITY = "sensor.nathan_tracker";
+
+// One character per day keeps a whole year under 500 bytes, well inside the
+// 16KB Home Assistant caps on entity attributes even after many years.
+const DAY_CODES = { good: "g", ok: "o", bad: "b", future: "_" };
+
+const pastYears = new Map(); // year -> { months, counts, tracked }
 
 export function isHomeAssistantEnabled() {
-	return Boolean(config.homeAssistantUrl && config.homeAssistantToken);
+	return Boolean(config.homeAssistantWebhookUrl);
 }
 
-function yearEntityId(year) {
-	return `sensor.nathan_tracker_${year}`;
+export function encodeMonth(days) {
+	return days
+		.map((rating) => {
+			if (rating === null) return ".";
+			return DAY_CODES[rating] ?? "?";
+		})
+		.join("");
 }
 
-async function haRequest(path, init = {}) {
-	const response = await fetch(`${config.homeAssistantUrl}${path}`, {
-		...init,
-		headers: {
-			Authorization: `Bearer ${config.homeAssistantToken}`,
-			"Content-Type": "application/json",
-			...init.headers,
-		},
-		signal: AbortSignal.timeout(HA_TIMEOUT_MS),
-	});
-	return response;
-}
-
-async function setState(entityId, state, attributes) {
-	const response = await haRequest(`/api/states/${entityId}`, {
-		method: "POST",
-		body: JSON.stringify({ state, attributes }),
-	});
-	if (!response.ok) {
-		throw new Error(
-			`Home Assistant returned ${response.status} for ${entityId}`,
-		);
-	}
-}
-
-async function hasEntity(entityId) {
-	const response = await haRequest(`/api/states/${entityId}`);
-	if (response.status === 404) return false;
-	if (!response.ok) {
-		throw new Error(
-			`Home Assistant returned ${response.status} for ${entityId}`,
-		);
-	}
-	return true;
-}
-
-async function pushYear(year) {
-	const data = await getYearStatuses(year);
-	await setState(yearEntityId(year), String(year), {
-		friendly_name: `Nathan Tracker ${year}`,
-		icon: "mdi:calendar-month",
-		year,
-		complete: year < new Date().getFullYear(),
-		months: data.months,
+function compactYear(data) {
+	return {
+		months: data.months.map((month) => encodeMonth(month.days)),
 		counts: data.counts,
-		tracked_days: data.tracked,
-		updated_at: new Date().toISOString(),
-	});
+		tracked: data.tracked,
+	};
 }
 
-async function pushToday(years) {
-	const [today, lastWeek, month] = await Promise.all([
+async function getPastYears(firstYear, currentYear) {
+	for (let year = firstYear; year < currentYear; year++) {
+		if (!pastYears.has(year)) {
+			pastYears.set(year, compactYear(await getYearStatuses(year)));
+		}
+	}
+	// A year that has just ended may have been cached while still current
+	for (const year of pastYears.keys()) {
+		if (year >= currentYear) pastYears.delete(year);
+	}
+	return pastYears;
+}
+
+async function buildPayload() {
+	const now = new Date();
+	const currentYear = now.getFullYear();
+	const [today, lastWeek, month, thisYear, firstYear] = await Promise.all([
 		checkTodayFilled(),
 		getLastNDaysStatuses(7),
 		getMonthStatuses(),
+		getYearStatuses(currentYear),
+		getFirstTrackedYear(),
 	]);
-	await setState(TODAY_ENTITY, today.filled ? today.currentRating : "unset", {
-		friendly_name: "Nathan Tracker",
-		icon: "mdi:emoticon-outline",
-		date: toDateKey(new Date()),
+	const past = await getPastYears(Math.min(firstYear, currentYear), currentYear);
+
+	const years = {};
+	const counts = {};
+	for (const [year, data] of [...past, [currentYear, compactYear(thisYear)]]) {
+		years[year] = data.months;
+		counts[year] = { ...data.counts, tracked: data.tracked };
+	}
+
+	return {
+		date: toDateKey(now),
+		today: today.filled ? today.currentRating : "unset",
 		last_7_days: lastWeek.map((entry) => ({
 			date: entry.date.slice(0, 10),
 			rating: entry.rating,
@@ -91,40 +85,41 @@ async function pushToday(years) {
 			label: month.monthLabel,
 			days: month.statuses.map((entry) => entry.rating),
 		},
+		// Newest first so input_select.set_options lands on the current year
+		year_list: Object.keys(years).map(Number).sort((a, b) => b - a),
 		years,
-		updated_at: new Date().toISOString(),
-	});
+		counts,
+		updated_at: now.toISOString(),
+	};
 }
 
-// pastYears: "skip" after a rating update, "missing" on the daily tick,
-// "force" at startup. Never throws; a Home Assistant outage must not affect
-// the chat flow.
-export async function syncHomeAssistant({ pastYears = "skip" } = {}) {
+// Never throws; a Home Assistant outage must not affect the chat flow.
+export async function syncHomeAssistant() {
 	if (!isHomeAssistantEnabled()) return;
 	const stamp = () => new Date().toISOString();
 
 	try {
-		const currentYear = new Date().getFullYear();
-		const firstYear = await getFirstTrackedYear();
-		const years = [];
-		for (let year = currentYear; year >= firstYear; year--) years.push(year);
-
-		await pushToday(years);
-		await pushYear(currentYear);
-
-		if (pastYears !== "skip") {
-			for (const year of years.slice(1)) {
-				if (pastYears === "force" || !(await hasEntity(yearEntityId(year)))) {
-					await pushYear(year);
-					console.log(`[${stamp()}] 🏠 Pushed ${year} to Home Assistant`);
-				}
-			}
+		const payload = await buildPayload();
+		const response = await fetch(config.homeAssistantWebhookUrl, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(payload),
+			signal: AbortSignal.timeout(HA_TIMEOUT_MS),
+		});
+		if (!response.ok) {
+			throw new Error(`Home Assistant webhook returned ${response.status}`);
 		}
-
-		console.log(`[${stamp()}] 🏠 Home Assistant updated`);
+		console.log(
+			`[${stamp()}] 🏠 Home Assistant updated (${payload.year_list.join(", ")})`,
+		);
 	} catch (error) {
+		// fetch wraps network errors as "fetch failed"; the useful part
+		// (ENOTFOUND, ECONNREFUSED, certificate errors) lives in cause
+		const cause = error.cause
+			? ` (${error.cause.code ?? error.cause.message})`
+			: "";
 		console.error(
-			`[${stamp()}] ✗ Home Assistant sync failed: ${error.message}`,
+			`[${stamp()}] ✗ Home Assistant sync failed: ${error.message}${cause}`,
 		);
 	}
 }

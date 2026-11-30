@@ -1,0 +1,107 @@
+# Home Assistant side of the Nathan Tracker push.
+#
+# The bot POSTs one JSON payload to a webhook after every rating, at startup
+# and shortly after midnight. Trigger-based template sensors turn it into:
+#   sensor.nathan_tracker        today's rating; last_7_days, month, year_list
+#   sensor.nathan_tracker_years  attribute "years": { "2026": [12 month strings] }
+# Both persist across Home Assistant restarts. Every year the bot has data for
+# is included automatically, so nothing here changes when a new year starts.
+#
+# Setup:
+# 1. Pick a long random webhook id (e.g. `openssl rand -hex 16`) and put it in
+#    place of REPLACE_WITH_RANDOM_ID below and in the bot's
+#    HOME_ASSISTANT_WEBHOOK_URL. Treat it like a password: the webhook has no
+#    other authentication.
+# 2. Add the template, input_select and automation blocks to
+#    configuration.yaml (or split files) and restart Home Assistant.
+# 3. Add the cards to a dashboard. A Panel view suits the wide grid.
+
+template:
+  - triggers:
+      - trigger: webhook
+        webhook_id: REPLACE_WITH_RANDOM_ID
+        allowed_methods:
+          - POST
+        # Requires the bot to reach Home Assistant over the LAN. If it connects
+        # via a public hostname (e.g. DuckDNS), either add a hosts entry on the
+        # bot machine pointing that name at the LAN IP, or set this to false.
+        local_only: true
+    sensor:
+      - name: Nathan Tracker
+        unique_id: nathan_tracker
+        icon: mdi:emoticon-outline
+        state: "{{ trigger.json.today }}"
+        attributes:
+          date: "{{ trigger.json.date }}"
+          last_7_days: "{{ trigger.json.last_7_days }}"
+          month: "{{ trigger.json.month }}"
+          year_list: "{{ trigger.json.year_list }}"
+          updated_at: "{{ trigger.json.updated_at }}"
+      - name: Nathan Tracker Years
+        unique_id: nathan_tracker_years
+        icon: mdi:calendar-month
+        state: "{{ trigger.json.year_list | count }}"
+        attributes:
+          years: "{{ trigger.json.years }}"
+          counts: "{{ trigger.json.counts }}"
+          updated_at: "{{ trigger.json.updated_at }}"
+
+input_select:
+  nathan_tracker_year:
+    name: Nathan Tracker year
+    icon: mdi:calendar
+    # Placeholder; the automation replaces this with the years the bot reports
+    options:
+      - "2026"
+
+# Keeps the year dropdown in step with the years the bot reports. set_options
+# resets the selection to the first option, and the bot lists years newest
+# first, so it lands on the current year.
+# If you paste this into the UI automation editor (three dots > Edit in YAML),
+# paste from "alias:" down, without the leading "- ".
+automation:
+  - alias: Nathan Tracker keep year options in sync
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: sensor.nathan_tracker
+        attribute: year_list
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: template
+        value_template: "{{ state_attr('sensor.nathan_tracker', 'year_list') is not none }}"
+    actions:
+      - action: input_select.set_options
+        target:
+          entity_id: input_select.nathan_tracker_year
+        data:
+          options: "{{ state_attr('sensor.nathan_tracker', 'year_list') | map('string') | list }}"
+
+cards:
+  - type: entities
+    title: Nathan today
+    entities:
+      - entity: sensor.nathan_tracker
+        name: Today
+      - entity: input_select.nathan_tracker_year
+        name: Year shown below
+
+  # Each month is a string with one character per day:
+  # g good, o ok, b bad, . not recorded, _ in the future, ? unrecognised
+  - type: markdown
+    title: Nathan Tracker
+    content: |
+      {% set year = states('input_select.nathan_tracker_year') %}
+      {% set years = state_attr('sensor.nathan_tracker_years', 'years') or {} %}
+      {% set names = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] %}
+      {% set square = {'g': '🟩', 'o': '🟧', 'b': '🟥', '.': '⬜️', '_': ' '} %}
+      {% if year not in years %}
+      Nothing pushed yet for {{ year }}.
+      {% else %}
+      |     |{% for d in range(1, 32) %} {{ d }} |{% endfor %}
+      |:----|{% for d in range(1, 32) %}:-:|{% endfor %}
+      {% for m in years[year] -%}
+      | {{ names[loop.index0] }} |{% for c in m %} {{ square[c] if c in square else '❓' }} |{% endfor %}{% for _ in range(31 - m | length) %}   |{% endfor %}
+      {% endfor %}
+      {% endif %}

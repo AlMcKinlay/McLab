@@ -13,10 +13,9 @@ export const config = {
 	// scripts/migrate-tracker-to-database.mjs when it creates the database.
 	trackerDataSourceId: process.env.NOTION_TRACKER_DATA_SOURCE_ID || "",
 
-	// Optional: push tracker state to Home Assistant. Both must be set to enable.
-	// Create the token under your Home Assistant profile > Long-lived access tokens.
-	homeAssistantUrl: (process.env.HOME_ASSISTANT_URL || "").replace(/\/+$/, ""),
-	homeAssistantToken: process.env.HOME_ASSISTANT_TOKEN || "",
+	// Optional: Home Assistant webhook that receives tracker pushes, e.g.
+	// https://your-ha:8123/api/webhook/<webhook_id>. Unset disables the push.
+	homeAssistantWebhookUrl: process.env.HOME_ASSISTANT_WEBHOOK_URL || "",
 };
 
 // Validate configuration

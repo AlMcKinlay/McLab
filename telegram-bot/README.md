@@ -62,16 +62,18 @@ Statuses live in a Notion database with one row per day (`Date` title,
 
 ### 5. Optional: Home Assistant
 
-Set `HOME_ASSISTANT_URL` and `HOME_ASSISTANT_TOKEN` in `.env` and the bot
-pushes statuses to Home Assistant over its REST API: `sensor.nathan_tracker`
-(today, last 7 days, current month) and one `sensor.nathan_tracker_<year>` per
-tracked year with a month-by-day grid. Pushes happen after every rating, at
-startup, and shortly after midnight; completed years are only re-sent when
-Home Assistant has lost them (for example after a restart).
+Set `HOME_ASSISTANT_WEBHOOK_URL` in `.env` and the bot posts one JSON payload
+to that webhook after every rating, at startup and shortly after midnight. It
+carries today's rating, the last 7 days, the current month and a compact grid
+for every year in the database, so new years appear without any config
+change. Completed years are read from Notion once per bot process and cached.
 
-The Home Assistant helper, automation and dashboard cards (including the
-yearly grid with a year selector) are in
-[homeassistant/nathan-tracker.yaml](homeassistant/nathan-tracker.yaml).
+On the Home Assistant side, trigger-based template sensors turn the payload
+into `sensor.nathan_tracker` and `sensor.nathan_tracker_years`; these persist
+across Home Assistant restarts. The sensor, helper, automation and dashboard
+cards (including the yearly grid with a year selector) are in
+[homeassistant/nathan-tracker.yaml](homeassistant/nathan-tracker.yaml), which
+also explains how to pick the webhook id.
 
 ## Deployment
 
@@ -233,6 +235,11 @@ pm2 logs kildonan-bot
 - Check `NOTION_TOKEN` is correct in `.env`
 - Verify bot integration has access to your Notion page
 - Check `NOTION_TRACKER_DATA_SOURCE_ID` matches the database (re-run the migration script to print it)
+
+**Home Assistant not updating:**
+
+- Look for `Home Assistant sync failed` in the logs; a 404 means the webhook id differs between `.env` and Home Assistant
+- Home Assistant must have been restarted after adding the template sensors
 - Check logs for specific error message
 
 **Service won't start:**

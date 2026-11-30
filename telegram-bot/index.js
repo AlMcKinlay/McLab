@@ -180,12 +180,10 @@ async function startBot() {
 				initializeScheduler(bot);
 
 				if (isHomeAssistantEnabled()) {
-					// Home Assistant loses REST-set sensors on restart, so
-					// repopulate everything whenever the bot comes up
-					syncHomeAssistant({ pastYears: "force" });
+					syncHomeAssistant();
 				} else {
 					console.log(
-						`[${new Date().toISOString()}] ℹ️ Home Assistant push disabled (HOME_ASSISTANT_URL/TOKEN not set)`,
+						`[${new Date().toISOString()}] ℹ️ Home Assistant push disabled (HOME_ASSISTANT_WEBHOOK_URL not set)`,
 					);
 				}
 			});

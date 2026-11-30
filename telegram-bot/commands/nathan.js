@@ -58,7 +58,7 @@ async function performUpdate(ctx, rating, userName, editMessage = false) {
 			`[${new Date().toISOString()}] ✓ ${userName} updated nathan sheet: ${rating}`,
 		);
 		// Deliberately not awaited: the chat reply must not wait on Home Assistant
-		syncHomeAssistant({ pastYears: "skip" });
+		syncHomeAssistant();
 	} catch (err) {
 		console.error(
 			`[${new Date().toISOString()}] ✗ Update failed for ${userName}: ${err.message}`,
