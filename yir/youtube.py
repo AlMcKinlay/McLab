@@ -207,4 +207,11 @@ def sync():
     }
 
     requests.post(f"{ha_url}/api/webhook/{webhook_id}", json=payload, timeout=10).raise_for_status()
-    return f"{len(yt_entries)} videos ({payload['ytd_total_time']}), {len(ytm_entries)} music plays"
+    return (
+        f"{len(yt_entries)} videos ({payload['ytd_total_time']}), {len(ytm_entries)} music plays",
+        {
+            "videos": len(yt_entries),
+            "hours": round(total_sec / 3600, 1),
+            "music_plays": len(ytm_entries),
+        },
+    )

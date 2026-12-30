@@ -67,6 +67,11 @@ def _scrape_books(username, cookie, target_year):
             params={"year": target_year, "page": page},
             timeout=15,
         )
+        if r.status_code == 403:
+            raise RuntimeError(
+                "StoryGraph returned 403 (cookie expired or blocked by Cloudflare). "
+                "Refresh it with update_storygraph_cookie.py."
+            )
         r.raise_for_status()
 
         lower_html = r.text.lower()
@@ -159,4 +164,7 @@ def sync():
     requests.post(
         f"{ha_url}/api/webhook/{webhook_id}", json=payload, timeout=10
     ).raise_for_status()
-    return f"{len(ytd)} read YTD"
+    return (
+        f"{len(ytd)} read YTD",
+        {"read": len(ytd)},
+    )

@@ -196,4 +196,7 @@ def sync():
     }
 
     requests.post(f"{ha_url}/api/webhook/{webhook_id}", json=payload, timeout=10).raise_for_status()
-    return f"{len(series_breakdown)} series, {len(issues)} issues"
+    return (
+        f"{len(series_breakdown)} series, {len(issues)} issues",
+        {"issues": len(issues), "series": len(ytd_series_counts)},
+    )

@@ -145,4 +145,7 @@ def sync():
     }
 
     requests.post(f"{ha_url}/api/webhook/{webhook_id}", json=payload, timeout=10).raise_for_status()
-    return f"{len(ytd_movies)} movies YTD ({updated_posters} posters fetched, {len(cache)} cached)"
+    return (
+        f"{len(ytd_movies)} movies YTD ({updated_posters} posters fetched, {len(cache)} cached)",
+        {"watched": len(ytd_movies)},
+    )

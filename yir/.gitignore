@@ -3,3 +3,5 @@ trakt_token.json
 watch-history.json
 tripod_stats.csv
 exophase/*.json
+snapshots/
+*.log

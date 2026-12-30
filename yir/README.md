@@ -11,7 +11,7 @@ python3 -m venv .venv
 
 Create `.env` in `yir/` with:
 
-- Shared: `HA_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TMDB_API_KEY`
+- Shared: `HA_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TMDB_API_KEY`, `YIR_HISTORY_WEBHOOK_ID`
 - Comics (`comics.py`): `NOTION_TOKEN`, `ISSUES_DB_ID`, `SERIES_DB_ID`, `COMICVINE_API_KEY`, `COMICS_WEBHOOK_ID`
 - Movies (`movies.py`): `LETTERBOXD_USERNAME`, `LETTERBOXD_WEBHOOK_ID`
 - TV (`tv.py`): `TRAKT_CLIENT_ID`, `TRAKT_USERNAME`, `TRAKT_WEBHOOK_ID`
@@ -41,6 +41,7 @@ These files live in `yir/` and are gitignored:
   .venv/bin/python -c "import exophase; print(exophase.save_baseline())"
   ```
 - `*_cache.json` (`books_cache.json`, `covers_cache.json`, `games_cache.json`, `movies_cache.json`, `tv_cache.json`, `youtube_cache.json`) — local caches for scraped entries and API lookups.
+- `snapshots/<year>.json` — yearly headline summaries (updated automatically on each `main.py` run).
 
 ### Refreshing cookies
 
@@ -61,8 +62,10 @@ rsync -avz \
   --include='*_cache.json' \
   --include='exophase/' \
   --include='exophase/*.json' \
+  --include='snapshots/' \
+  --include='snapshots/*.json' \
   --exclude='*' \
-  ./ user@server:/path/to/yir/
+  ./ al@tartarus.local:/home/al/McLab/yir/
 ```
 
 Add `.env` to the `--include` list (or copy it separately with `scp`) on initial setup.
