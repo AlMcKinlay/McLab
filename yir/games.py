@@ -43,6 +43,9 @@ def _scrape_journal(username, cookie, target_year):
 
     entries = []
     page = 1
+    current_year = None
+    current_month = None
+    current_day = 1
 
     while True:
         url = f"https://backloggd.com/u/{username}/journal/dates/"
@@ -61,11 +64,7 @@ def _scrape_journal(username, cookie, target_year):
             )
 
         soup = BeautifulSoup(r.text, "html.parser")
-
-        current_year = None
-        current_month = None
-        current_day = 1
-        page_entries = 0
+        page_games = 0
 
         for el in soup.find_all(["h1", "h2", "h3", "h4", "h5", "div"]):
             classes = el.get("class") or []
@@ -82,6 +81,7 @@ def _scrape_journal(username, cookie, target_year):
             if "game-name" not in classes:
                 continue
 
+            page_games += 1
             if current_year != target_year:
                 continue
 
@@ -138,13 +138,16 @@ def _scrape_journal(username, cookie, target_year):
                     "image": image_url,
                 }
             )
-            page_entries += 1
 
         if current_year is not None and current_year < target_year:
             break
-        if page_entries == 0 and page > 1:
+        if page_games == 0 and page > 1:
             break
-        if not soup.find("a", rel="next"):
+        has_next = soup.find("a", rel="next") or any(
+            f"page={page + 1}" in (a.get("href") or "")
+            for a in soup.select("nav.pagy a, .pagination a")
+        )
+        if not has_next:
             break
 
         page += 1
