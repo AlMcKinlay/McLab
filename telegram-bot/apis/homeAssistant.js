@@ -10,13 +10,10 @@ import {
 
 const HA_TIMEOUT_MS = 5000;
 const TODAY_WEBHOOK = "nathan_tracker_update";
+const YEARS_WEBHOOK = "nathan_tracker_years_update";
 
 export function isHomeAssistantEnabled() {
 	return Boolean(config.homeAssistantUrl);
-}
-
-function yearWebhookId(year) {
-	return `nathan_tracker_${year}_update`;
 }
 
 async function postWebhook(webhookId, payload) {
@@ -36,19 +33,16 @@ async function postWebhook(webhookId, payload) {
 	}
 }
 
-async function pushYear(year) {
+async function buildYearPayload(year) {
 	const data = await getYearStatuses(year);
-	await postWebhook(yearWebhookId(year), {
-		state: String(year),
-		attributes: {
-			year,
-			complete: year < new Date().getFullYear(),
-			months: data.months,
-			counts: data.counts,
-			tracked_days: data.tracked,
-			updated_at: new Date().toISOString(),
-		},
-	});
+	return {
+		year,
+		complete: year < new Date().getFullYear(),
+		months: data.months,
+		counts: data.counts,
+		tracked_days: data.tracked,
+		updated_at: new Date().toISOString(),
+	};
 }
 
 async function pushToday(years) {
@@ -88,16 +82,22 @@ export async function syncHomeAssistant({ pastYears = "skip" } = {}) {
 		for (let year = currentYear; year >= firstYear; year--) years.push(year);
 
 		await pushToday(years);
-		await pushYear(currentYear);
 
-		if (pastYears === "force") {
-			for (const year of years.slice(1)) {
-				await pushYear(year);
-				console.log(`[${stamp()}] 🏠 Pushed ${year} to Home Assistant`);
-			}
+		const yearsToPush = pastYears === "force" ? years : [currentYear];
+		const yearsData = {};
+		for (const year of yearsToPush) {
+			yearsData[String(year)] = await buildYearPayload(year);
 		}
 
-		console.log(`[${stamp()}] 🏠 Home Assistant updated`);
+		await postWebhook(YEARS_WEBHOOK, {
+			state: String(currentYear),
+			years_data: yearsData,
+			updated_at: new Date().toISOString(),
+		});
+
+		console.log(
+			`[${stamp()}] 🏠 Home Assistant updated (${yearsToPush.join(", ")})`,
+		);
 	} catch (error) {
 		console.error(
 			`[${stamp()}] ✗ Home Assistant sync failed: ${error.message}`,
