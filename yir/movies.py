@@ -12,6 +12,7 @@ BASE_DIR = Path(__file__).parent
 CACHE_FILE = BASE_DIR / "movies_cache.json"
 NS = {"lb": "https://letterboxd.com"}
 TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w342"
+_LOOKUP_FAILED = object()
 
 
 def _load_cache():
@@ -53,6 +54,7 @@ def _fetch_tmdb_poster(title, year, api_key):
                 return f"{TMDB_IMAGE_BASE}{item['poster_path']}"
     except Exception as e:
         print(f"  [movies] TMDB lookup failed for '{title}' ({year}): {e}")
+        return _LOOKUP_FAILED
     return None
 
 
@@ -97,12 +99,17 @@ def sync():
     updated_posters = 0
     if tmdb_api_key:
         for key, entry in cache.items():
-            if not entry.get("image"):
+            if not entry.get("image") and not entry.get("poster_checked"):
                 print(f"  [movies] Fetching poster: {entry['title']} ({entry.get('year', '')})")
                 poster_url = _fetch_tmdb_poster(entry["title"], entry.get("year"), tmdb_api_key)
-                if poster_url:
+                if poster_url is _LOOKUP_FAILED:
+                    pass
+                elif poster_url:
                     entry["image"] = poster_url
                     updated_posters += 1
+                    _save_cache(cache)
+                else:
+                    entry["poster_checked"] = True
                     _save_cache(cache)
                 time.sleep(0.1)  # TMDB allows ~40 req/sec; 0.1s is super gentle
 
