@@ -1,0 +1,5 @@
+trakt_token.json
+*_cache.json
+watch-history.json
+tripod_stats.csv
+exophase/*.json

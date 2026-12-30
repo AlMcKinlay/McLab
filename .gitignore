@@ -7,3 +7,6 @@ node_modules
 build/
 # Script credentials (never commit)
 scripts/.env
+.venv/
+.env
+__pycache__
