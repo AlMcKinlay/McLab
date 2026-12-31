@@ -16,7 +16,8 @@ export function initializeTheme() {
 	const savedTheme = localStorage.getItem("theme");
 
 	// Check if system prefers dark mode
-	const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+	const media = window.matchMedia?.("(prefers-color-scheme: dark)");
+	const prefersDark = media?.matches;
 
 	// Determine the initial theme
 	const initialTheme = savedTheme || (prefersDark ? "dark" : "light");
@@ -31,13 +32,16 @@ export function initializeTheme() {
 	}
 
 	// Listen for system theme changes
-	window
-		.matchMedia("(prefers-color-scheme: dark)")
-		.addEventListener("change", (e) => {
-			if (!localStorage.getItem("theme")) {
-				applyTheme(e.matches ? "dark" : "light");
-			}
-		});
+	const onChange = (event) => {
+		if (!localStorage.getItem("theme")) {
+			applyTheme(event.matches ? "dark" : "light");
+		}
+	};
+	media?.addEventListener("change", onChange);
+	return () => {
+		themeToggle?.removeEventListener("click", toggleTheme);
+		media?.removeEventListener("change", onChange);
+	};
 }
 
 /**
@@ -78,8 +82,9 @@ export function toggleTheme() {
 export function encodeToURL(data) {
 	// Escape only UTF-16 units outside btoa's byte range. Existing links
 	// stay identical and JSON.parse reassembles surrogate pairs for emoji.
-	const json = JSON.stringify(data).replace(/[\u0100-\uffff]/g, (unit) =>
-		"\\u" + unit.charCodeAt(0).toString(16).padStart(4, "0"),
+	const json = JSON.stringify(data).replace(
+		/[\u0100-\uffff]/g,
+		(unit) => "\\u" + unit.charCodeAt(0).toString(16).padStart(4, "0"),
 	);
 	return btoa(json).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
 }
