@@ -33,7 +33,8 @@
 		"lint:css": "stylelint '**/*.css' --ignore-path .gitignore",
 		"prepare": "husky",
 		"steam-news:dev": "cd steam-news && node --env-file=.env index.js --once",
-		"lint:js": "eslint \"*/src/**/*.{js,jsx}\" shared functions"
+		"lint:js": "eslint \"*/src/**/*.{js,jsx}\" shared functions",
+		"test": "npm test --workspaces --if-present"
 	},
 	"lint-staged": {
 		"**/*.css": "stylelint --ignore-path .gitignore"
