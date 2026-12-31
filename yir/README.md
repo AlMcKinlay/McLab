@@ -64,8 +64,7 @@ rsync -avz \
   --include='exophase/*.json' \
   --include='snapshots/' \
   --include='snapshots/*.json' \
+  --include='.env' \
   --exclude='*' \
   ./ al@tartarus.local:/home/al/McLab/yir/
 ```
-
-Add `.env` to the `--include` list (or copy it separately with `scp`) on initial setup.
