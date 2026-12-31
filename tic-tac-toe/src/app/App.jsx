@@ -211,7 +211,7 @@ function App() {
 										<div className={`bullet-corner ${hasBullet.direction}`}>
 											<img
 												className="bullet-image"
-												src={`${process.env.PUBLIC_URL}/bullet-bill.png`}
+												src={`${import.meta.env.BASE_URL}bullet-bill.png`}
 												alt=""
 												aria-hidden="true"
 											/>
@@ -232,7 +232,7 @@ function App() {
 							>
 								<img
 									className="bullet-image"
-									src={`${process.env.PUBLIC_URL}/bullet-bill.png`}
+									src={`${import.meta.env.BASE_URL}bullet-bill.png`}
 									alt=""
 									aria-hidden="true"
 								/>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { fetchMetacriticScore } from "./metacritic";
 import { encodeToURL, decodeFromURL } from "shared-utils";
 import "shared-utils/theme-variables.css";
@@ -41,7 +41,7 @@ function App() {
 
 	// Load data from URL or localStorage on mount
 	useEffect(() => {
-		let saved = null;
+		let saved;
 		const params = new URLSearchParams(window.location.search);
 		const sharedData = params.get("data");
 		if (sharedData) {

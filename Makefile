@@ -2,45 +2,30 @@
 MAKEFLAGS += --silent
 
 buildBingo:
-	cd bingo && \
-	npm i && \
-	npm run build
-
-buildFunctions:
-	cd functions/bin && \
-	npm i
+	cd bingo && npm run build
 
 buildPokemonList:
-	cd pokemon-list && \
-	npm i && \
-	npm run build
+	cd pokemon-list && npm run build
 
 buildPokemonDexSort:
-	cd pokemon-dex-sort && \
-	npm i && \
-	npm run build
+	cd pokemon-dex-sort && npm run build
 
 buildSwitch:
-	cd switch && \
-	npm i && \
-	npm run build
+	cd switch && npm run build
 
 buildGameDraft:
-	cd game-draft && \
-	npm i && \
-	npm run build
+	cd game-draft && npm run build
 
 buildTicTacToe:
-	cd tic-tac-toe && \
-	npm i && \
-	npm run build
+	cd tic-tac-toe && npm run build
 
 buildRanker:
-	cd ranker && \
-	npm i && \
-	npm run build
+	cd ranker && npm run build
 
-copyBuilds:
+buildAll:
+	$(MAKE) -j8 buildBingo buildPokemonList buildPokemonDexSort buildSwitch buildGameDraft buildTicTacToe buildRanker
+
+copyBuilds: buildAll
 	rm -rf build
 	mkdir -p build
 	mv bingo/build build/bingo
@@ -50,22 +35,11 @@ copyBuilds:
 	mv game-draft/build build/game-draft
 	mv tic-tac-toe/build build/tic-tac-toe
 	mv ranker/build build/ranker
-	cp -R anniversaries build/anniversaries
+	mkdir -p build/anniversaries
+	cp anniversaries/*.html anniversaries/*.js anniversaries/*.css build/anniversaries/
 	cp homepage/* build/
 	cp shared/theme-variables.css build/
 
-build: npm_install \
-	buildBingo \
-	buildFunctions \
-	buildPokemonList \
-	buildPokemonDexSort \
-	buildSwitch \
-	buildGameDraft \
-	buildTicTacToe \
-	buildRanker \
-	copyBuilds
+build: copyBuilds
 
-npm_install:
-	npm install
-
-.PHONY: build npm_install
+.PHONY: build buildAll copyBuilds

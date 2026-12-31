@@ -1,4 +1,3 @@
-import React from "react";
 import styled from "styled-components";
 
 const BoardItemContainer = styled.div`
@@ -53,11 +52,9 @@ function BoardItem({
 	board,
 	isEditing,
 	editingName,
-	onEditStart,
 	onEditChange,
 	onEditSave,
 	onEditCancel,
-	onOpen,
 	onRename,
 	onShare,
 	onDelete,

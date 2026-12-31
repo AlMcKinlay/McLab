@@ -81,7 +81,7 @@ function App() {
 				setSavedLists(parsed);
 			}
 			setHasHydratedSavedLists(true);
-		} catch (_error) {
+		} catch {
 			setSavedLists([]);
 			setHasHydratedSavedLists(true);
 		}

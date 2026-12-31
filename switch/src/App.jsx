@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import "./App.css";
 import { regions, REGIONS } from "./regions";
 import GameEntry from "./GameEntry";

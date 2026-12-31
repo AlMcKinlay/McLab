@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            steam-news/package-lock.json
+            telegram-bot/package-lock.json
+      - name: Steam News
+        working-directory: steam-news
+        run: |
+          npm ci
+          npm test
+      - name: Telegram bot
+        working-directory: telegram-bot
+        run: |
+          npm ci
+          git ls-files -z '*.js' | xargs -0 -n1 node --check
+      - name: Netlify functions
+        run: git ls-files -z 'functions/*.js' | xargs -0 -n1 node --check
+      - name: JavaScript lint and frontend tests
+        run: |
+          npm ci
+          npm run lint:js
+          npm test --workspace bingo --workspace switch

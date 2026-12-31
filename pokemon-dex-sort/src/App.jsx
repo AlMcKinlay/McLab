@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "shared-utils/theme-variables.css";
 import "shared-utils/shared-styles.css";
 import "./App.css";
