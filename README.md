@@ -46,6 +46,12 @@ Netlify runs `npm run build` after installing dependencies. This lints CSS,
 then runs `make build` to build seven apps in parallel and assemble their
 subpaths, the homepage, Anniversaries and the shared theme in `build/`.
 
+Netlify skips production builds when all changes since the cached commit
+are confined to the standalone services, YIR, editor skills, selected docs
+or repository automation listed in [the ignore script](scripts/netlify-ignore.sh).
+Deploy previews still run for branch protection. Changes to Netlify functions
+(including the Steam News endpoint), unknown paths and mixed changes still build.
+
 GitHub Actions runs on pull requests and pushes to `master`. It runs Steam
 News tests, checks Telegram and Netlify function syntax, lints JavaScript with `npm run lint:js`, and runs the Bingo
 and Switch tests. Add new frontend test suites to the workflow's workspace list.
