@@ -52,7 +52,7 @@ const namesMatch = (searchName, foundName) => {
 // Returns an object with { score: number|null, isTbd: boolean }
 export const fetchMetacriticScore = async (gameName) => {
 	try {
-		const functionsBase = process.env.REACT_APP_FUNCTIONS_BASE || "";
+		const functionsBase = import.meta.env.REACT_APP_FUNCTIONS_BASE || "";
 		const proxyUrl = `${functionsBase}/.netlify/functions/metacritic-proxy?game=${encodeURIComponent(gameName)}`;
 
 		const response = await fetch(proxyUrl, {

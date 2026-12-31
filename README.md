@@ -13,7 +13,7 @@ A mono-repo of small web apps/experiments plus a static homepage that links to t
 ## What’s in the repo
 
 - `homepage/`: static landing page that lists apps (data is hard-coded in JS).
-- `bingo/`, `pokemon-list/`, `switch/`: React apps built as static bundles (CRA at the moment).
+- `bingo/`, `pokemon-list/`, `switch/`: React apps built as static bundles with Vite.
 - `build/`: compiled output (generated; ignored by git).
 - `functions/bin/`: a Netlify Function for bin collection notifications.
 - `telegram-bot/`: a Node.js Telegram bot (with Notion integration) intended to run on a server or Raspberry Pi.
@@ -22,11 +22,11 @@ A mono-repo of small web apps/experiments plus a static homepage that links to t
 
 ## Tooling and conventions
 
-- Node version: see `.node-version` (currently 24, newest LTS).
+- Node version: see `.node-version`.
 - Formatting: Prettier uses tabs with `tabWidth: 2` (see `.prettierrc`).
 - Package manager: npm (via `npm install`, `npm run build`).
 - Git ignores: `node_modules`, `build/`, Netlify folder, etc.
-- Renovate is configured to auto-merge non-major updates.
+- Renovate checks on Mondays from midnight to 06:00 London time and groups non-major npm updates for automerge after checks pass.
 
 ## Root scripts (package.json)
 
@@ -34,29 +34,30 @@ A mono-repo of small web apps/experiments plus a static homepage that links to t
 - `npm run homepage:dev`: serves the homepage only (http://localhost:8080).
 - `npm run anniversaries:dev`: serves only the `anniversaries/` static app locally via Netlify Dev (http://localhost:8888).
 - `npm run telegram:dev`: runs the Telegram bot locally using `.env` in `telegram-bot/`.
-- `npm run telegram:install`: installs Telegram bot dependencies.
+- `npm ci --prefix telegram-bot`: installs Telegram bot dependencies.
 
-## Build pipeline (Makefile)
+## Build and CI
 
-The `make build` target is canonical (CI runs it) and does the following:
+Run `npm ci` at the root for a clean install of all web workspaces.
+Steam News and the Telegram bot each have their own lockfile and need
+`npm ci` in their respective directories.
 
-1. Build each app (`bingo`, `pokemon-list`, `switch`).
-2. Install dependencies for `functions/bin` (no build step; just install).
-3. Assemble `build/`:
-   - Move each app build into `build/<app-name>`.
-   - Copy `homepage/*` into `build/` root.
+Netlify runs `npm run build` after installing dependencies. This lints CSS,
+then runs `make build` to build seven apps in parallel and assemble their
+subpaths, the homepage, Anniversaries and the shared theme in `build/`.
 
-Assumptions implied by this pipeline:
+GitHub Actions runs on pull requests and pushes to `master`. It runs Steam
+News tests, checks Telegram and Netlify function syntax, lints JavaScript with `npm run lint:js`, and runs the Bingo
+and Switch tests. Add new frontend test suites to the workflow's workspace list.
 
-- Each app is deployed at a subpath (e.g., `/bingo`, `/pokemon-list`, `/switch`).
-- App `package.json` includes the `homepage` field matching that subpath.
-- The homepage app list links to those subpaths.
+Renovate handles non-major automerges itself so it waits for reported checks.
+GitHub branch protection is managed separately.
 
 ## Individual apps
 
 ### bingo/
 
-- React app with `react`, `react-dom`, `react-scripts` and `styled-components`.
+- React app with `react`, `react-dom`, `vite` and `styled-components`.
 - `homepage` is set to `https://lab.yamanickill.com/bingo`.
 
 ### pokemon-list/
@@ -102,7 +103,7 @@ Assumption:
 If you add a new app, you’ll likely want to:
 
 1. Create a new subfolder (React preferred unless requested otherwise).
-2. Add a build target in the root `Makefile` (install + `npm run build`).
+2. Register the workspace in the root `package.json` and add its build target to `buildAll` in the Makefile.
 3. Update `copyBuilds` to move the new app’s `build/` into `build/<app-name>`.
 4. Set the app `homepage` field in `package.json` to match the deployed subpath.
 5. Add the app entry in `homepage/script.js` so it appears on the homepage.
@@ -132,11 +133,10 @@ Use this when adding small read-only/static tools (like `anniversaries/`) so the
 Notes:
 
 - Root `npm run dev` is a full multi-app build + serve flow and may be heavy locally; per-app `:<name>:dev` scripts are preferred for day-to-day local work on static apps.
-- `make build` currently runs `npm i` in app folders, which can modify lockfiles during local validation runs.
 
 ## Assumptions I will follow when adding or updating things
 
-- Prefer React for new front-end tools unless requested otherwise (CRA is optional; use what fits best).
+- Prefer React for new front-end tools unless requested otherwise (Vite is configured; use what fits best).
 - Keep apps deployable under subpaths and update `homepage` accordingly.
 - Keep formatting with tabs (Prettier default in this repo).
 - Use npm, not yarn/pnpm, unless requested.
@@ -151,7 +151,7 @@ All apps have access to shared resources in the `/shared` directory:
 
 - **`shared/theme-variables.css`** - Consistent theme colors (dark/light navy professional)
 - **`shared/utils.js`** - Shared utilities (theme functions, URL encoding/decoding)
-- **`shared/package.json`** - Publishes `shared-utils` as a local package for CRA/React apps
+- **`shared/package.json`** - Publishes `shared-utils` as a local package for React apps
 
 ### Using shared utilities in React apps
 
@@ -164,7 +164,7 @@ import { initializeTheme, applyTheme, toggleTheme } from "shared-utils";
 
 **For CSS:**
 
-Import in your `src/App.js` or main entry point:
+Import in your `src/App.jsx` or main entry point:
 
 ```javascript
 import "shared-utils/theme-variables.css";
@@ -201,7 +201,7 @@ import { initializeTheme, toggleTheme } from "../shared/utils.js";
 - Linting/testing: keep basic linting and tests enabled where available; CSS linting via `npm run lint:css`.
 - Homepage cards use screenshots/thumbnails stored alongside the homepage assets.
 - Thumbnail naming convention: `homepage/<app>-thumbnail.png` (match the app slug).
-- **CSS imports:** For React apps, import shared CSS from JavaScript (not CSS @import) to avoid CRA path restrictions.
+- **CSS imports:** For React apps, import shared CSS from JavaScript (not CSS @import).
 
 ## App structure template
 
@@ -215,7 +215,7 @@ my-app/
 │   └── ...
 ├── src/
 │   ├── App.css             (imports shared-styles, app-specific)
-│   ├── App.js              (imports shared CSS and utilities)
+│   ├── App.jsx              (imports shared CSS and utilities)
 │   ├── app-specific.css    (component-specific styles)
 │   ├── shared-styles.css   (optional: reusable component styles)
 │   ├── index.css           (global resets, body styles)
@@ -235,7 +235,7 @@ my-app/
 ## Routing and Netlify notes
 
 - If an app uses client-side routing, ensure deep links work on Netlify (e.g., add a redirect rule or set a basename).
-- For CRA apps under subpaths, keep the `homepage` field aligned with the deployed path so asset URLs are correct.
+- The shared Vite config uses the workspace directory name as the deployed subpath.
 - Redirect rules are not currently committed; if needed, add `netlify.toml` at repo root or `_redirects` in `homepage/` (copied into `build/`).
 
 ## CSS and Theme System
@@ -342,7 +342,7 @@ const decoded = JSON.parse(atob(encoded.replace(/-/g, "+").replace(/_/g, "/")));
 
 Key files:
 
-- `src/App.js`: Main component with state management
+- `src/App.jsx`: Main component with state management
 - `src/metacritic.js`: API integration
 - `src/theme-variables.css`, `shared-styles.css`, `app-specific.css`: Modular CSS
 - `public/index.html`: Includes color-scheme meta tag
@@ -372,12 +372,6 @@ Both homepage and game-draft have duplicate code:
 Better: Extract into `shared/utils.js` or similar that apps can import.
 
 Benefit: DRY principle, easier to maintain, consistent behavior across apps.
-
-### 3. Homepage field standardization
-
-`game-draft/package.json` uses `"homepage": "https://lab.yamanickill.com/game-draft"` but should use relative path `/game-draft` to match other apps.
-
-Benefit: Works consistently in both local dev and production; Netlify can handle the domain.
 
 ### 4. CSS linting
 

@@ -1,6 +1,4 @@
-const fetch = require("node-fetch");
-
-const handler = async function () {
+export const handler = async function () {
 	try {
 		const response = await fetch(
 			"https://www.fife.gov.uk/api/citizen?preview=false&locale=en",
@@ -9,7 +7,6 @@ const handler = async function () {
 			}
 		);
 		if (!response.ok) {
-			// NOT res.status >= 200 && res.status < 300
 			return { statusCode: response.status, body: response.statusText };
 		}
 		const auth = response.headers.get("authorization");
@@ -31,7 +28,7 @@ const handler = async function () {
 
 		const { API_TOKEN } = process.env;
 
-		fetch("https://api.pushbullet.com/v2/pushes", {
+		const push = await fetch("https://api.pushbullet.com/v2/pushes", {
 			method: "post",
 			body: JSON.stringify({
 				type: "note",
@@ -43,19 +40,19 @@ const handler = async function () {
 			},
 		});
 
+		if (!push.ok) {
+			throw new Error(`Pushbullet returned HTTP ${push.status}`);
+		}
+
 		return {
 			statusCode: 200,
 			body: JSON.stringify({ next: next }),
 		};
 	} catch (error) {
-		// output to netlify function log
 		console.log(error);
 		return {
 			statusCode: 500,
-			// Could be a custom message or object i.e. JSON.stringify(err)
 			body: JSON.stringify({ msg: error.message }),
 		};
 	}
 };
-
-module.exports = { handler };

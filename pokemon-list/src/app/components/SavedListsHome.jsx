@@ -3,7 +3,7 @@ import { useState } from "react";
 function formatDate(timestamp) {
 	try {
 		return new Date(timestamp).toLocaleString();
-	} catch (_error) {
+	} catch {
 		return "";
 	}
 }

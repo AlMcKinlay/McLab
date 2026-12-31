@@ -3,10 +3,20 @@
 	"version": "1.0.0",
 	"description": "A bunch of experiments, etc",
 	"main": "index.js",
-	"repository": "git@github.com:McInkay/bingo.git",
+	"repository": "git@github.com:AlMcKinlay/McLab.git",
 	"author": "Al McKinlay <github@10people.co.uk>",
 	"license": "MIT",
 	"type": "module",
+	"workspaces": [
+		"shared",
+		"bingo",
+		"switch",
+		"pokemon-list",
+		"pokemon-dex-sort",
+		"game-draft",
+		"tic-tac-toe",
+		"ranker"
+	],
 	"scripts": {
 		"build": "npm run lint:css && make build",
 		"dev": "npm run build && netlify dev",
@@ -22,7 +32,8 @@
 		"comics:check": "node scripts/check-finished-comics.js",
 		"lint:css": "stylelint '**/*.css' --ignore-path .gitignore",
 		"prepare": "husky",
-		"steam-news:dev": "cd steam-news && node --env-file=.env index.js --once"
+		"steam-news:dev": "cd steam-news && node --env-file=.env index.js --once",
+		"lint:js": "eslint \"*/src/**/*.{js,jsx}\" shared functions"
 	},
 	"lint-staged": {
 		"**/*.css": "stylelint --ignore-path .gitignore"
@@ -31,8 +42,16 @@
 		"@netlify/blobs": "^11.0.3"
 	},
 	"devDependencies": {
+		"@eslint/js": "^10.0.1",
+		"@vitejs/plugin-react": "^6.0.0",
+		"eslint": "^10.17.0",
+		"eslint-plugin-react-hooks": "^7.1.1",
+		"globals": "^17.15.1",
 		"husky": "^9.1.7",
+		"jsdom": "31.3.0",
 		"lint-staged": "^17.0.0",
-		"stylelint": "^18.0.0"
+		"stylelint": "^18.0.0",
+		"vite": "8.4.6",
+		"vitest": "5.1.2"
 	}
 }

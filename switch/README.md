@@ -1,68 +1,25 @@
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+# Switch sales
 
-## Available Scripts
+The browser queries two storefront search services directly. The region
+adapters in [regions.js](src/regions.js) convert their results into table rows.
 
-In the project directory, you can run:
+- **Europe** uses JSONP from `searching.nintendo-europe.com/en/select`.
+  The callback must match `callbackN` for page N. Pagination uses
+  `response.numFound` and `response.docs`. The app derives the original
+  price from `price_sorting_f` and `price_discount_percentage_f`.
+- **USA** posts to Algolia's `noa_aem_game_en_us_price_asc` index.
+  Pagination uses `results[0].nbHits` and `results[0].hits`. The app
+  calculates the discount from `salePrice` and `msrp`.
 
-### `npm start`
+If one region shows an empty table, inspect its first request in the browser
+Network panel. Check the European callback or the US index and search key,
+then compare the response fields with the adapter. [App.js](src/App.js)
+expects 24 results per page and waits for every page to succeed. A single
+failed request can leave the entire table empty.
 
-Runs the app in the development mode.<br>
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+## Development
 
-The page will reload if you make edits.<br>
-You will also see any lint errors in the console.
-
-### `npm test`
-
-Launches the test runner in the interactive watch mode.<br>
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
-
-### `npm run build`
-
-Builds the app for production to the `build` folder.<br>
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.<br>
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
-
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (Webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
-
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/code-splitting
-
-### Analyzing the Bundle Size
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size
-
-### Making a Progressive Web App
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app
-
-### Advanced Configuration
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/advanced-configuration
-
-### Deployment
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/deployment
-
-### `npm run build` fails to minify
-
-This section has moved here: https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify
+Run `npm ci` at the repository root. From this directory, run
+`npm start` and open <http://localhost:8888/switch/>.
+Run `npm run build` to create the production bundle in `build/`.
+Run `npm test` to run the Vitest smoke test.

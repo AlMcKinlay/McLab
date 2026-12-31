@@ -2,16 +2,16 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
+		<link rel="shortcut icon" href="/favicon.ico" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="color-scheme" content="light dark" />
 		<meta name="theme-color" content="#000000" />
-		<meta
-			name="description"
-			content="Tic Tac Toe with Bullet Bill row-clearing power-ups"
-		/>
-		<link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
-		<title>Tic Tac Toe + Bullet Bill</title>
+		<meta name="description" content="Very simple Bingo app" />
+		<link rel="apple-touch-icon" href="/logo192.png" />
+		<link rel="manifest" href="/manifest.json" />
+		<title>Bingo</title>
 		<script>
+			// Set theme immediately to prevent flash of unstyled content
 			const savedTheme = localStorage.getItem("theme");
 			const prefersDark = window.matchMedia(
 				"(prefers-color-scheme: dark)",
@@ -23,5 +23,6 @@
 	<body>
 		<noscript>You need to enable JavaScript to run this app.</noscript>
 		<div id="root"></div>
+		<script type="module" src="/src/index.jsx"></script>
 	</body>
 </html>

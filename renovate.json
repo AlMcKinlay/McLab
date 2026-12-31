@@ -1,8 +1,32 @@
 {
-	"extends": ["config:recommended"],
-	"assignees": ["AlMcKinlay"],
+	"extends": [
+		"config:recommended"
+	],
+	"assignees": [
+		"AlMcKinlay"
+	],
 	"automerge": true,
+	"platformAutomerge": false,
 	"major": {
 		"automerge": false
-	}
+	},
+	"timezone": "Europe/London",
+	"schedule": [
+		"* 0-5 * * 1"
+	],
+	"packageRules": [
+		{
+			"matchManagers": [
+				"npm"
+			],
+			"matchUpdateTypes": [
+				"minor",
+				"patch",
+				"pin",
+				"digest",
+				"pinDigest"
+			],
+			"groupName": "weekly npm updates"
+		}
+	]
 }
