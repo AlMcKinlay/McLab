@@ -47,8 +47,10 @@ then runs `make build` to build seven apps in parallel and assemble their
 subpaths, the homepage, Anniversaries and the shared theme in `build/`.
 
 GitHub Actions runs on pull requests and pushes to `master`. It runs Steam
-News tests, checks Telegram and Netlify function syntax, lints JavaScript with `npm run lint:js`, and runs the Bingo
-and Switch tests. Add new frontend test suites to the workflow's workspace list.
+News tests, checks Telegram and Netlify function syntax, lints JavaScript
+with `npm run lint:js`, and runs `npm test` at the root. Each workspace with
+a test script is included automatically. To run just the shared utilities and
+Ranker suites, use `npm test -w shared -w ranker`.
 
 Renovate handles non-major automerges itself so it waits for reported checks.
 GitHub branch protection is managed separately.

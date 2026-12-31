@@ -76,7 +76,11 @@ export function toggleTheme() {
  * @returns {string} URL-safe base64 encoded string
  */
 export function encodeToURL(data) {
-	const json = JSON.stringify(data);
+	// Escape only UTF-16 units outside btoa's byte range. Existing links
+	// stay identical and JSON.parse reassembles surrogate pairs for emoji.
+	const json = JSON.stringify(data).replace(/[\u0100-\uffff]/g, (unit) =>
+		"\\u" + unit.charCodeAt(0).toString(16).padStart(4, "0"),
+	);
 	return btoa(json).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
 }
 

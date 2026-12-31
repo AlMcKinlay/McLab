@@ -8,5 +8,8 @@
 		"utils.js",
 		"theme-variables.css"
 	],
-	"private": true
+	"private": true,
+	"scripts": {
+		"test": "vitest run --config ../vite.config.mjs"
+	}
 }
