@@ -1,25 +1,23 @@
 # Switch sales
 
-The browser queries two storefront search services directly. The region
-adapters in [regions.js](src/regions.js) convert their results into table rows.
+Europe uses Nintendo’s UK search service and displays discounted games under
+£5. The browser loads 50 deals at a time and caches each page in memory for
+five minutes. Switching regions reopens the first page. Retry repeats only
+the failed request, keeping previously loaded rows visible.
 
-- **Europe** uses JSONP from `searching.nintendo-europe.com/en/select`.
-  The callback must match `callbackN` for page N. Pagination uses
-  `response.numFound` and `response.docs`. The app derives the original
-  price from `price_sorting_f` and `price_discount_percentage_f`.
-- **USA** posts to Algolia's `noa_aem_game_en_us_price_asc` index.
-  Pagination uses `results[0].nbHits` and `results[0].hits`. The app
-  calculates the discount from `salePrice` and `msrp`.
+The European search uses JSONP with a unique callback per request. Prices
+come from `price_sorting_f` and `price_regular_f`. When the regular price is
+missing, it is estimated from the rounded discount where possible.
 
-If one region shows an empty table, inspect its first request in the browser
-Network panel. Check the European callback or the US index and search key,
-then compare the response fields with the adapter. [App.js](src/App.js)
-expects 24 results per page and waits for every page to succeed. A single
-failed request can leave the entire table empty.
+The previous US Algolia key returned HTTP 403. By default the USA option
+links to Nintendo’s deals page. To enable inline results, configure
+`VITE_US_ALGOLIA_SEARCH_KEY` at build time with an authorized public
+search-only key for the configured app and index in [regions.js](src/regions.js).
+Vite embeds the value in the browser bundle. Never supply a private key.
 
 ## Development
 
 Run `npm ci` at the repository root. From this directory, run
 `npm start` and open <http://localhost:8888/switch/>.
 Run `npm run build` to create the production bundle in `build/`.
-Run `npm test` to run the Vitest smoke test.
+Run `npm test` to run the offline storefront and UI tests.

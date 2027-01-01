@@ -69,7 +69,7 @@ GitHub branch protection is managed separately.
 
 ### switch/
 
-- React app with `cheerio` and `fetch-jsonp`.
+- React app with paginated storefront queries. See [Switch sales](switch/README.md) for US availability.
 - `homepage` is set to `https://lab.yamanickill.com/switch`.
 
 ## Homepage

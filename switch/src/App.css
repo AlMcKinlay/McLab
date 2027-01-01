@@ -48,7 +48,7 @@ table {
 	width: 100%;
 	text-align: left;
 	border-collapse: collapse;
-	border: 1px solid var(--border-color);
+	border: 1px solid var(--border-primary);
 	border-radius: 0.5rem;
 	overflow: hidden;
 	box-shadow: var(--shadow-sm);
@@ -56,7 +56,7 @@ table {
 
 table thead {
 	background-color: var(--bg-secondary);
-	border-bottom: 2px solid var(--border-color);
+	border-bottom: 2px solid var(--border-primary);
 }
 
 table th {
@@ -67,7 +67,7 @@ table th {
 
 table td {
 	padding: 0.75rem 1rem;
-	border-bottom: 1px solid var(--border-color);
+	border-bottom: 1px solid var(--border-primary);
 	color: var(--text-secondary);
 }
 
@@ -92,7 +92,7 @@ select {
 	width: 100%;
 	box-sizing: border-box;
 	margin: 0 0 1.5rem 0;
-	border: 1px solid var(--border-color);
+	border: 1px solid var(--border-primary);
 	box-shadow: 0 1px 0 1px rgb(0 0 0 / 4%);
 	border-radius: 0.5em;
 	appearance: none;
@@ -131,4 +131,32 @@ select option {
 	font-weight: normal;
 	background-color: var(--bg-secondary);
 	color: var(--text-primary);
+}
+
+table {
+	margin-bottom: 1rem;
+}
+
+table :is(td, th):not(:first-child) {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+table td:first-child {
+	overflow-wrap: anywhere;
+}
+
+@media (width <= 600px) {
+	.App {
+		padding-inline: 0.5rem;
+	}
+
+	.App-header {
+		font-size: 1.75rem;
+	}
+
+	table :is(th, td) {
+		padding: 0.6rem 0.25rem;
+		font-size: 0.875rem;
+	}
 }
