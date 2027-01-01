@@ -1,3 +1,4 @@
+import { useCopy } from "shared-utils/useCopy.js";
 import styled from "styled-components";
 
 const BoardItemContainer = styled.div`
@@ -56,9 +57,9 @@ function BoardItem({
 	onEditSave,
 	onEditCancel,
 	onRename,
-	onShare,
 	onDelete,
 }) {
+	const [copy, copied] = useCopy(board.shareUrl);
 	return (
 		<BoardItemContainer>
 			<BoardInfo style={{ flex: 1 }}>
@@ -82,6 +83,17 @@ function BoardItem({
 							{new Date(board.createdAt).toLocaleString()} •{" "}
 							{board.items.length} items
 						</BoardMeta>
+						{copied === true && <span role="status">Link copied.</span>}
+						{copied === false && (
+							<label>
+								Copy board link
+								<input
+									readOnly
+									value={board.shareUrl}
+									onFocus={(event) => event.target.select()}
+								/>
+							</label>
+						)}
 					</>
 				)}
 			</BoardInfo>
@@ -126,7 +138,7 @@ function BoardItem({
 						</button>
 						<button
 							className="btn btn-secondary"
-							onClick={() => onShare(board.shareUrl)}
+							onClick={copy}
 							style={{ fontSize: "0.875rem", padding: "0.5rem 1rem" }}
 						>
 							Share

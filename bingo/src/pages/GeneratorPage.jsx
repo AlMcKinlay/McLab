@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import styled from "styled-components";
 import {
 	generateBoardId,
+	progressId,
 	createShareUrl,
 	loadBoards,
 	saveBoards,
@@ -19,33 +20,35 @@ const BoardHistory = styled.div`
 	padding-top: 2rem;
 `;
 
-const randomiseArgs = (argsToRandomise) => {
-	return argsToRandomise
-		.split("\n")
-		.filter((line) => line.trim() !== "")
-		.sort(() => Math.random() - 0.5);
-};
+function drawItems(pool) {
+	const items = [...pool];
+	for (let i = 0; i < 24; i++) {
+		const j = i + Math.floor(Math.random() * (items.length - i));
+		[items[i], items[j]] = [items[j], items[i]];
+	}
+	return items.slice(0, 24);
+}
 
 function GeneratorPage() {
 	const [args, setArgs] = useState("");
 	const [name, setName] = useState("");
 	const [quantity, setQuantity] = useState(1);
 	const [freeSpaceText, setFreeSpaceText] = useState("Free space");
-	const [boards, setBoards] = useState([]);
+	const [boards, setBoards] = useState(loadBoards);
 	const [editingId, setEditingId] = useState(null);
 	const [editingName, setEditingName] = useState("");
 	const [notification, setNotification] = useState(null);
-
-	useEffect(() => {
-		setBoards(loadBoards());
-	}, []);
 
 	useEffect(() => {
 		saveBoards(boards);
 	}, [boards]);
 
 	const handleGenerateBoard = () => {
-		if (args.split("\n").filter((line) => line.trim() !== "").length < 24) {
+		const pool = args
+			.split("\n")
+			.map((line) => line.trim())
+			.filter(Boolean);
+		if (pool.length < 24) {
 			setNotification({
 				message: "You need at least 24 items to generate a bingo board",
 				type: "error",
@@ -57,31 +60,25 @@ function GeneratorPage() {
 		const baseName = name.trim() || "Board";
 		const newBoards = [];
 
+		const prefix = baseName + " ";
+		const highest = boards.reduce((max, board) => {
+			if (!board.name?.startsWith(prefix)) return max;
+			const suffix = board.name.slice(prefix.length);
+			return /^\d+$/.test(suffix) ? Math.max(max, Number(suffix)) : max;
+		}, 0);
+
 		for (let i = 0; i < quantity; i++) {
-			const existingNumbers = boards
-				.filter((b) => b.name?.startsWith(baseName))
-				.map((b) => {
-					const match = b.name.match(new RegExp(`^${baseName}\\s+(\\d+)$`));
-					return match ? parseInt(match[1], 10) : 0;
-				})
-				.filter((n) => !isNaN(n));
-
-			const nextNumber =
-				existingNumbers.length > 0
-					? Math.max(...existingNumbers) + 1 + i
-					: 1 + i;
-			const boardName = `${baseName} ${nextNumber}`;
-
+			const boardName = prefix + (highest + i + 1);
 			const boardId = generateBoardId();
-			const items = randomiseArgs(args);
+			const items = drawItems(pool);
 			const newBoard = {
 				id: boardId,
 				name: boardName,
-				items: items.slice(0, 24),
+				items,
 				freeSpaceText: freeSpaceText.trim() || "Free space",
 				createdAt: new Date().toISOString(),
 				shareUrl: createShareUrl(
-					items.slice(0, 24),
+					items,
 					boardName,
 					freeSpaceText.trim() || "Free space",
 				),
@@ -93,8 +90,12 @@ function GeneratorPage() {
 	};
 
 	const handleDeleteBoard = (boardId) => {
-		setBoards(boards.filter((b) => b.id !== boardId));
-		deleteBoardProgress(boardId);
+		const removed = boards.find((board) => board.id === boardId);
+		const remaining = boards.filter((board) => board.id !== boardId);
+		setBoards(remaining);
+		const key = progressId(removed.items);
+		if (!remaining.some((board) => progressId(board.items) === key))
+			deleteBoardProgress(key);
 	};
 
 	const handleRenameBoard = (boardId, currentName) => {
@@ -127,21 +128,6 @@ function GeneratorPage() {
 	const handleCancelRename = () => {
 		setEditingId(null);
 		setEditingName("");
-	};
-
-	const handleCopyShareUrl = (shareUrl) => {
-		navigator.clipboard.writeText(shareUrl).then(
-			() => {
-				setNotification({
-					message: "Share URL copied to clipboard!",
-					type: "success",
-				});
-				setTimeout(() => setNotification(null), 3000);
-			},
-			(err) => {
-				console.error("Failed to copy:", err);
-			},
-		);
 	};
 
 	return (
@@ -191,7 +177,9 @@ function GeneratorPage() {
 							className="game-input"
 							value={quantity}
 							onChange={(event) =>
-								setQuantity(Math.max(1, parseInt(event.target.value) || 1))
+								setQuantity(
+									Math.min(10, Math.max(1, parseInt(event.target.value) || 1)),
+								)
 							}
 							style={{ width: "100%" }}
 						/>
@@ -255,12 +243,10 @@ function GeneratorPage() {
 							board={board}
 							isEditing={editingId === board.id}
 							editingName={editingName}
-							onEditStart={handleRenameBoard}
 							onEditChange={setEditingName}
 							onEditSave={handleSaveRename}
 							onEditCancel={handleCancelRename}
 							onRename={handleRenameBoard}
-							onShare={handleCopyShareUrl}
 							onDelete={handleDeleteBoard}
 						/>
 					))}

@@ -1,3 +1,5 @@
+import { encodeToURL, decodeFromURL } from "shared-utils";
+
 // LocalStorage keys
 export const STORAGE_KEYS = {
 	SAVED_BOARDS: "bingo.savedBoards",
@@ -13,32 +15,35 @@ export const encodeBoardData = (items, name, freeSpaceText) => {
 					...(freeSpaceText && { freeSpaceText }),
 				}
 			: items;
-	const json = JSON.stringify(data);
-	return btoa(json).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+	return encodeToURL(data);
 };
 
+function validItems(items) {
+	return (
+		Array.isArray(items) &&
+		items.length >= 24 &&
+		items.every((item) => typeof item === "string" && item.trim())
+	);
+}
+
 export const decodeBoardData = (encoded) => {
-	try {
-		const padding = "=".repeat((4 - (encoded.length % 4)) % 4);
-		const standardBase64 = (encoded + padding)
-			.replace(/-/g, "+")
-			.replace(/_/g, "/");
-		const json = atob(standardBase64);
-		const parsed = JSON.parse(json);
-		// Handle both old format (array) and new format (object with name/freeSpaceText and items)
-		if (Array.isArray(parsed)) {
-			return { items: parsed, name: null, freeSpaceText: null };
-		}
-		return {
-			items: parsed.items || parsed,
-			name: parsed.name || null,
-			freeSpaceText: parsed.freeSpaceText || null,
-		};
-	} catch (error) {
-		console.error("Failed to decode board data:", error);
+	const parsed = decodeFromURL(encoded);
+	const items = Array.isArray(parsed) ? parsed : parsed?.items;
+	if (!validItems(items)) return null;
+	const { name = null, freeSpaceText = null } = parsed;
+	if (
+		(name !== null && typeof name !== "string") ||
+		(freeSpaceText !== null && typeof freeSpaceText !== "string")
+	)
 		return null;
-	}
+	return { items, name, freeSpaceText };
 };
+
+// Existing progress uses padded, standard Base64 of the items alone.
+export function progressId(items) {
+	const encoded = encodeToURL(items).replace(/-/g, "+").replace(/_/g, "/");
+	return encoded.padEnd(Math.ceil(encoded.length / 4) * 4, "=");
+}
 
 export const generateBoardId = () => {
 	return Date.now().toString(36) + Math.random().toString(36).substr(2);
@@ -63,7 +68,15 @@ export const loadBoards = () => {
 	const saved = localStorage.getItem(STORAGE_KEYS.SAVED_BOARDS);
 	if (saved) {
 		try {
-			return JSON.parse(saved);
+			const boards = JSON.parse(saved);
+			return Array.isArray(boards)
+				? boards.filter(
+						(board) =>
+							board?.id &&
+							validItems(board.items) &&
+							(board.name == null || typeof board.name === "string"),
+					)
+				: [];
 		} catch (e) {
 			console.error("Failed to load saved boards:", e);
 			return [];
@@ -80,7 +93,8 @@ export const loadBoardProgress = (boardId) => {
 	const saved = localStorage.getItem(`${STORAGE_KEYS.BOARD_PREFIX}${boardId}`);
 	if (saved) {
 		try {
-			return JSON.parse(saved);
+			const progress = JSON.parse(saved);
+			return progress && typeof progress === "object" ? progress : {};
 		} catch (e) {
 			console.error("Failed to load board progress:", e);
 			return {};

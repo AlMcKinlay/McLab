@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import styled from "styled-components";
 import Bingo from "../components/Board";
 import {
-	getBoardDataFromUrl,
+	progressId,
 	loadBoardProgress,
 	saveBoardProgress,
 	addBoardToHistory,
@@ -24,38 +24,21 @@ const ViewerContainer = styled.div`
 	width: 100%;
 `;
 
-function ViewerPage() {
-	const [boardItems, setBoardItems] = useState(null);
-	const [boardName, setBoardName] = useState(null);
-	const [freeSpaceText, setFreeSpaceText] = useState("Free space");
-	const [completed, setCompleted] = useState({});
-	const [boardId, setBoardId] = useState(null);
+function ViewerPage({ data }) {
+	const { items: boardItems, name: boardName, freeSpaceText } = data;
+	const [boardId] = useState(() => progressId(boardItems));
+	const [completed, setCompleted] = useState(() => loadBoardProgress(boardId));
 
 	useEffect(() => {
-		const data = getBoardDataFromUrl();
-		if (data) {
-			const items = data.items || data;
-			const name = data.name;
-			const freeSpace = data.freeSpaceText || "Free space";
-			setBoardItems(items);
-			setBoardName(name);
-			setFreeSpaceText(freeSpace);
-
-			const id = btoa(JSON.stringify(items));
-			setBoardId(id);
-
-			setCompleted(loadBoardProgress(id));
-
-			addBoardToHistory({
-				id: id,
-				name: name,
-				items: items,
-				freeSpaceText: freeSpace,
-				createdAt: new Date().toISOString(),
-				shareUrl: window.location.href,
-			});
-		}
-	}, []);
+		addBoardToHistory({
+			id: boardId,
+			name: boardName,
+			items: boardItems,
+			freeSpaceText,
+			createdAt: new Date().toISOString(),
+			shareUrl: window.location.href,
+		});
+	}, [boardId, boardItems, boardName, freeSpaceText]);
 
 	useEffect(() => {
 		if (boardId) {
@@ -66,20 +49,6 @@ function ViewerPage() {
 	const clearChecked = () => {
 		setCompleted({});
 	};
-
-	if (!boardItems) {
-		return (
-			<div className="App">
-				<PageHeader title="Bingo" />
-				<ViewerContainer>
-					<p>No board found. Share a link to play!</p>
-					<a href={window.location.pathname} className="btn btn-primary">
-						Create New Board
-					</a>
-				</ViewerContainer>
-			</div>
-		);
-	}
 
 	return (
 		<div className="App">
@@ -93,7 +62,7 @@ function ViewerPage() {
 						clearChecked={clearChecked}
 						needMore={false}
 						onCreateNew={window.location.pathname}
-						freeSpaceText={freeSpaceText}
+						freeSpaceText={freeSpaceText || "Free space"}
 					></Bingo>
 				</BingoWrapper>
 			</ViewerContainer>
