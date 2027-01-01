@@ -11,6 +11,7 @@ import App from "./App";
 afterEach(() => {
 	cleanup();
 	vi.useRealTimers();
+	vi.unstubAllGlobals();
 	localStorage.clear();
 });
 
@@ -52,4 +53,21 @@ it("announces turns and wins and disables every action after a win", () => {
 	fireEvent.click(screen.getByText("Reset game"));
 	expect(screen.getByRole("status").textContent).toBe("Current player: X");
 	expect(screen.getAllByRole("button", { name: /clear row/ })).toHaveLength(2);
+});
+
+function reduceMotion() {
+	vi.stubGlobal("matchMedia", query => ({
+		matches: query.includes("reduced-motion"),
+		addEventListener: vi.fn(),
+		removeEventListener: vi.fn(),
+	}));
+}
+
+it("allows the next turn immediately with reduced motion", () => {
+	reduceMotion();
+	render(<App />);
+	clickCell(0);
+	expect(document.querySelector(".bullet-projectile")).toBeNull();
+	clickCell(4);
+	expect(screen.getByText("O")).toBeTruthy();
 });
