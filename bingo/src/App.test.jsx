@@ -176,3 +176,12 @@ it("isolates identical layouts by ID and shares each board's progress across rel
 	open(first);
 	expect(screen.getByText(items[0]).getAttribute("aria-pressed")).toBe("true");
 });
+
+it("highlights both winning lines and removes only the broken one", () => {
+	open("/bingo/?board=" + encodeURIComponent(btoa(JSON.stringify(items))));
+	[0,1,2,3,4,5,10,14,19].forEach(index => click(items[index]));
+	expect(document.querySelectorAll("[data-winning]")).toHaveLength(9);
+	click(items[1]);
+	expect(document.querySelectorAll("[data-winning]")).toHaveLength(5);
+	expect(screen.getByText(items[0]).hasAttribute("data-winning")).toBe(true);
+});

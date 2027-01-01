@@ -11,8 +11,6 @@ export function isMarked(completed, index) {
 	return index === FREE_SPACE || completed[index] === true;
 }
 
-export function hasBingo(completed) {
-	return lines.some((line) =>
-		line.every((index) => isMarked(completed, index)),
-	);
+export function winningSquares(completed) {
+	return new Set(lines.filter(line => line.every(index => isMarked(completed, index))).flat());
 }
