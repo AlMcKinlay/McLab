@@ -3,7 +3,6 @@
 	"version": "0.1.0",
 	"private": true,
 	"dependencies": {
-		"cheerio": "1.2.0",
 		"fetch-jsonp": "1.4.0",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
@@ -15,5 +14,8 @@
 		"build": "vite build --config ../vite.config.mjs",
 		"test": "vitest run --config ../vite.config.mjs"
 	},
-	"homepage": "https://lab.yamanickill.com/switch"
+	"homepage": "https://lab.yamanickill.com/switch",
+	"devDependencies": {
+		"@testing-library/react": "^16.3.3"
+	}
 }
