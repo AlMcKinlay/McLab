@@ -1,3 +1,4 @@
+import {restore, save} from "./session";
 import { useEffect, useState } from "react";
 import { initializeTheme } from "shared-utils";
 import "./App.css";
@@ -7,7 +8,9 @@ import { newGame, evaluateBoard, bulletAt, play } from "./game";
 const BULLET_DURATION_MS = 650;
 
 function App() {
-	const [game, setGame] = useState(newGame);
+	const [game, setGame] = useState(restore);
+	const [saved, setSaved] = useState(true);
+	useEffect(() => { setSaved(save(game)); }, [game]);
 	const { board, currentPlayer, projectile } = game;
 	const { winner, winningLine, draw: isDraw } = evaluateBoard(board);
 
@@ -110,6 +113,7 @@ function App() {
 						) : null}
 					</div>
 
+					{!saved && <p role="alert">Storage unavailable. Refreshing may lose your game.</p>}
 					<div className="tic-actions">
 						<button
 							type="button"
