@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { getAllPokemon, pokemonNameKey } from "shared-utils/pokemon.js";
+import { useCallback, useEffect, useState } from "react";
 
 import PokemonList from "./PokemonList";
 import Filter from "./Filter";
@@ -19,29 +20,33 @@ function SelectionList({
 	const [manualFilteredPokemon, setManualFilteredPokemon] = useState([]);
 	const [allPokemon, setAllPokemon] = useState([]);
 	const [isGameLoading, setIsGameLoading] = useState(false);
-	const gameLoadingStartRef = useRef(0);
+
 	const [bulkText, setBulkText] = useState("");
 	const [bulkMessage, setBulkMessage] = useState("");
 
-	const finishGameLoading = () => {
-		const elapsed = Date.now() - gameLoadingStartRef.current;
-		const minimumVisibleMs = 350;
-		if (elapsed >= minimumVisibleMs) {
-			setIsGameLoading(false);
-			return;
-		}
+	const [loadError, setLoadError] = useState(false);
+	useEffect(() => {
+		getAllPokemon()
+			.then(setAllPokemon)
+			.catch(() => setLoadError(true));
+	}, []);
 
-		setTimeout(() => {
-			setIsGameLoading(false);
-		}, minimumVisibleMs - elapsed);
-	};
+	const onGameList = useCallback(
+		(items, meta) => {
+			if (!gameFilter.game || meta.game !== gameFilter.game) return;
+			if (meta.error || meta.gameReady) {
+				replaceSelectedPokemon(meta.error ? [] : items);
+				setIsGameLoading(false);
+			}
+		},
+		[gameFilter.game, replaceSelectedPokemon],
+	);
 
 	useEffect(() => {
 		const activeGame = activeTab === "game" ? gameFilter.game || "" : "";
 		onGameChange(activeGame);
 
-		if (activeTab === "game" && gameFilter.game) {
-			gameLoadingStartRef.current = Date.now();
+		if (activeTab === "game" && gameFilter.game && !loadError) {
 			setIsGameLoading(true);
 		} else {
 			setIsGameLoading(false);
@@ -50,7 +55,13 @@ function SelectionList({
 		if (activeTab === "game" && !gameFilter.game) {
 			replaceSelectedPokemon([]);
 		}
-	}, [gameFilter.game, onGameChange, activeTab, replaceSelectedPokemon]);
+	}, [
+		gameFilter.game,
+		onGameChange,
+		activeTab,
+		replaceSelectedPokemon,
+		loadError,
+	]);
 
 	useEffect(() => {
 		onGameLoadingChange?.(isGameLoading);
@@ -83,7 +94,7 @@ function SelectionList({
 		}
 
 		const pokemonByName = new Map(
-			allPokemon.map((pokemon) => [pokemon.name.toLowerCase(), pokemon]),
+			allPokemon.map((pokemon) => [pokemonNameKey(pokemon.name), pokemon]),
 		);
 
 		const resolvePokemonFromToken = (rawToken) => {
@@ -105,7 +116,7 @@ function SelectionList({
 				return { match: directMatch, skip: false, normalized: candidate };
 			}
 
-			const hyphenMatch = pokemonByName.get(candidate.replace(/\s+/g, "-"));
+			const hyphenMatch = pokemonByName.get(pokemonNameKey(candidate));
 			if (hyphenMatch) {
 				return { match: hyphenMatch, skip: false, normalized: candidate };
 			}
@@ -118,6 +129,7 @@ function SelectionList({
 		};
 
 		const matches = [];
+		const seen = new Set(selected.map((item) => item.name));
 		const notFound = [];
 
 		tokens.forEach((token) => {
@@ -127,7 +139,10 @@ function SelectionList({
 			}
 
 			if (match) {
-				matches.push(match);
+				if (!seen.has(match.name)) {
+					seen.add(match.name);
+					matches.push(match);
+				}
 				return;
 			}
 
@@ -148,6 +163,11 @@ function SelectionList({
 
 	return (
 		<div className="list editor-panel">
+			{loadError && (
+				<p role="alert">
+					Could not load Pokémon data. Please refresh and try again.
+				</p>
+			)}
 			<div className="editor-tabs">
 				<button
 					type="button"
@@ -202,7 +222,7 @@ function SelectionList({
 						selectPokemon={selectPokemon}
 						onTopPokemonChange={setManualTopPokemon}
 						onFilteredListChange={setManualFilteredPokemon}
-						onAllPokemonChange={setAllPokemon}
+						list={allPokemon}
 						selected={selected}
 					></PokemonList>
 				</>
@@ -216,7 +236,11 @@ function SelectionList({
 						value={bulkText}
 						onChange={(event) => setBulkText(event.target.value)}
 					/>
-					<button className="btn btn-secondary" onClick={handleBulkImport}>
+					<button
+						className="btn btn-secondary"
+						disabled={!allPokemon.length}
+						onClick={handleBulkImport}
+					>
 						Import names
 					</button>
 					{bulkMessage ? <small>{bulkMessage}</small> : null}
@@ -225,15 +249,10 @@ function SelectionList({
 
 			{activeTab === "game" ? (
 				<PokemonList
-					filter={{ name: "", types: [], game: gameFilter.game }}
+					filter={{ name: "", game: gameFilter.game }}
 					selectPokemon={() => {}}
-					onFilteredListChange={(filteredList, meta) => {
-						if ((meta?.game || "") === gameFilter.game && meta?.gameReady) {
-							replaceSelectedPokemon(filteredList);
-							finishGameLoading();
-						}
-					}}
-					onAllPokemonChange={setAllPokemon}
+					onFilteredListChange={onGameList}
+					list={allPokemon}
 					onRegionalDexMapChange={onRegionalDexMapChange}
 					selected={selected}
 					showList={false}

@@ -6,7 +6,8 @@
 	"type": "module",
 	"files": [
 		"utils.js",
-		"theme-variables.css"
+		"theme-variables.css",
+		"pokemon.js"
 	],
 	"private": true,
 	"scripts": {

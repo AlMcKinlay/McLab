@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { pokemonId, pokemonNameKey } from "shared-utils/pokemon.js";
+import { useState, useEffect, useMemo } from "react";
 import {
-	getAllPokemon,
 	getPokedex,
 	getPokemonDetails,
 	getTypeDetails,
@@ -52,35 +52,22 @@ function PokemonList({
 	selectPokemon,
 	onTopPokemonChange,
 	onFilteredListChange,
-	onAllPokemonChange,
+	list,
 	onRegionalDexMapChange,
 	selected,
 	showList = true,
 }) {
-	const [list, setList] = useState([]);
 	const [typePokemonMap, setTypePokemonMap] = useState(new Map());
 	const [speciesNameMap, setSpeciesNameMap] = useState(new Map());
 	const [gameDexCache, setGameDexCache] = useState(new Map());
-	const [activeGameDex, setActiveGameDex] = useState(null);
+	const activeGameDex = gameDexCache.get(filter.game);
+	const [error, setError] = useState("");
 	const [regionalPokemonMap, setRegionalPokemonMap] = useState(new Map());
 	const isGameDexReady = !filter.game || gameDexCache.has(filter.game);
 
 	useEffect(() => {
-		getAllPokemon().then((res) => setList(res.results));
-	}, []);
-
-	useEffect(() => {
-		if (!filter.game) {
-			setActiveGameDex(null);
-			return;
-		}
-
-		if (gameDexCache.has(filter.game)) {
-			setActiveGameDex(gameDexCache.get(filter.game));
-			return;
-		}
-
-		setActiveGameDex(null);
+		setError("");
+		if (!filter.game || gameDexCache.has(filter.game)) return;
 
 		let cancelled = false;
 		const selectedVersions = parseSelectedVersions(filter.game);
@@ -155,11 +142,10 @@ function PokemonList({
 					next.set(filter.game, dexData);
 					return next;
 				});
-				setActiveGameDex(dexData);
 			})
 			.catch(() => {
 				if (cancelled) return;
-				setActiveGameDex({ groups: [], lookup: new Map() });
+				setError("Could not load the game dex. Please try again.");
 			});
 
 		return () => {
@@ -175,32 +161,33 @@ function PokemonList({
 
 	// Fetch type memberships once per selected type and cache in-memory
 	useEffect(() => {
-		const selectedTypes = filter.types || [];
-		if (selectedTypes.length === 0) {
-			return;
-		}
-
-		selectedTypes.forEach((typeName) => {
-			if (typePokemonMap.has(typeName)) {
-				return;
-			}
-
-			getTypeDetails(typeName).then((typeDetails) => {
-				setTypePokemonMap((prev) => {
-					if (prev.has(typeName)) {
-						return prev;
-					}
-
-					const names = new Set(
-						(typeDetails.pokemon || []).map((entry) => entry.pokemon.name),
-					);
-					const next = new Map(prev);
-					next.set(typeName, names);
-					return next;
-				});
+		const missing = (filter.types || []).filter(
+			(type) => !typePokemonMap.has(type),
+		);
+		if (filter.game) return;
+		setError("");
+		if (!missing.length) return;
+		let cancelled = false;
+		Promise.all(
+			missing.map(async (type) => {
+				const details = await getTypeDetails(type);
+				return [
+					type,
+					new Set(details.pokemon.map((entry) => entry.pokemon.name)),
+				];
+			}),
+		)
+			.then((entries) => {
+				if (!cancelled)
+					setTypePokemonMap(new Map([...typePokemonMap, ...entries]));
+			})
+			.catch(() => {
+				if (!cancelled) setError("Could not load Pokémon types. Please retry.");
 			});
-		});
-	}, [filter.types, typePokemonMap]);
+		return () => {
+			cancelled = true;
+		};
+	}, [filter.types, filter.game, typePokemonMap]);
 
 	useEffect(() => {
 		if (!filter.game || !isGameDexReady || !activeGameDex) {
@@ -218,19 +205,25 @@ function PokemonList({
 			);
 		});
 
-		candidates.forEach((pokemon) => {
-			getPokemonDetails(pokemon.url).then((details) => {
-				setSpeciesNameMap((prev) => {
-					if (prev.has(pokemon.name)) {
-						return prev;
-					}
-
-					const next = new Map(prev);
-					next.set(pokemon.name, details.species?.name || pokemon.name);
-					return next;
-				});
+		if (!candidates.length) return;
+		let cancelled = false;
+		Promise.all(
+			candidates.map(async (pokemon) => {
+				const details = await getPokemonDetails(pokemon.url);
+				return [pokemon.name, details.species?.name || pokemon.name];
+			}),
+		)
+			.then((entries) => {
+				if (!cancelled)
+					setSpeciesNameMap(new Map([...speciesNameMap, ...entries]));
+			})
+			.catch(() => {
+				if (!cancelled)
+					setError("Could not load Pokémon details. Please retry.");
 			});
-		});
+		return () => {
+			cancelled = true;
+		};
 	}, [filter.game, isGameDexReady, activeGameDex, list, speciesNameMap]);
 
 	useEffect(() => {
@@ -254,42 +247,57 @@ function PokemonList({
 		setRegionalPokemonMap(map);
 	}, [activeGameDex, filter.game, isGameDexReady, list, speciesNameMap]);
 
-	const filteredList = list.filter((pokemon) => {
-		// Filter by name
-		if (!pokemon.name.toLowerCase().includes(filter.name.toLowerCase())) {
-			return false;
-		}
-
-		// Filter by types if any are selected (exclusive - must match ALL selected types)
-		if (filter.types && filter.types.length > 0) {
-			const hasAllTypes = filter.types.every((filterType) => {
-				const typeSet = typePokemonMap.get(filterType);
-				if (!typeSet) {
+	const filteredList = useMemo(
+		() =>
+			list.filter((pokemon) => {
+				// Filter by name
+				if (
+					!pokemonNameKey(pokemon.name).includes(pokemonNameKey(filter.name))
+				) {
 					return false;
 				}
-				return typeSet.has(pokemon.name);
-			});
 
-			if (!hasAllTypes) {
-				return false;
-			}
-		}
+				// Filter by types if any are selected (exclusive - must match ALL selected types)
+				if (filter.types && filter.types.length > 0) {
+					const hasAllTypes = filter.types.every((filterType) => {
+						const typeSet = typePokemonMap.get(filterType);
+						if (!typeSet) {
+							return false;
+						}
+						return typeSet.has(pokemon.name);
+					});
 
-		// Filter by game when selected
-		if (filter.game) {
-			if (!isGameDexReady || !activeGameDex) return false; // Still loading dex
-			const speciesName = resolveSpeciesNameFromDexGroups(
-				pokemon.name,
-				activeGameDex.groups,
-				speciesNameMap,
-			);
-			if (!activeGameDex.lookup.has(speciesName)) {
-				return false;
-			}
-		}
+					if (!hasAllTypes) {
+						return false;
+					}
+				}
 
-		return true;
-	});
+				// Filter by game when selected
+				if (filter.game) {
+					if (!isGameDexReady || !activeGameDex) return false; // Still loading dex
+					const speciesName = resolveSpeciesNameFromDexGroups(
+						pokemon.name,
+						activeGameDex.groups,
+						speciesNameMap,
+					);
+					if (!activeGameDex.lookup.has(speciesName)) {
+						return false;
+					}
+				}
+
+				return true;
+			}),
+		[
+			list,
+			filter.name,
+			filter.types,
+			filter.game,
+			typePokemonMap,
+			isGameDexReady,
+			activeGameDex,
+			speciesNameMap,
+		],
+	);
 
 	useEffect(() => {
 		if (onTopPokemonChange) {
@@ -305,9 +313,11 @@ function PokemonList({
 				game: filter.game || "",
 				name: filter.name || "",
 				gameReady,
+				error,
 			});
 		}
 	}, [
+		error,
 		filteredList,
 		onFilteredListChange,
 		filter.game,
@@ -316,12 +326,7 @@ function PokemonList({
 		isGameDexReady,
 	]);
 
-	useEffect(() => {
-		if (onAllPokemonChange) {
-			onAllPokemonChange(list);
-		}
-	}, [list, onAllPokemonChange]);
-
+	if (error) return <p role="alert">{error}</p>;
 	if (!showList) {
 		return null;
 	}
@@ -329,8 +334,8 @@ function PokemonList({
 	return (
 		<ul className="pokemon-list">
 			{filteredList.map((pokemon) => {
-				const pokemonId = pokemon.url.split("/").slice(-2)[0];
-				const isSelected = selected.some((el) => el.id === pokemonId);
+				const id = pokemonId(pokemon);
+				const isSelected = selected.some((el) => el.id === id);
 				return (
 					<li
 						key={pokemon.name}
@@ -338,7 +343,7 @@ function PokemonList({
 						onClick={() => selectPokemon(pokemon)}
 					>
 						<PokemonCard
-							id={pokemonId}
+							id={id}
 							name={pokemon.name}
 							isSelected={isSelected}
 						></PokemonCard>
