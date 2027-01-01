@@ -1,3 +1,4 @@
+import { BOX_SIZE } from "shared-utils/pokemon.js";
 export const formatDexName = (dexName) =>
 	(dexName || "regional-dex")
 		.split("-")
@@ -22,22 +23,43 @@ export function sortPokemon(items, regional) {
 	});
 }
 
-export function formatOutput(items, boxed, regional) {
+export function displayItems(items, regional) {
+	return items.map(({ id, name }) => {
+		const entry = regional?.get(name);
+		return {
+			id: String(id),
+			name,
+			number: entry?.entryNumber ?? Number(id),
+			dexGroupName: entry?.groupName ?? null,
+		};
+	});
+}
+
+export function boxes(items, regional) {
 	const groups = new Map();
 	for (const item of items) {
-		const entry = regional?.get(item.name);
-		const group = boxed && regional ? formatDexName(entry?.groupName) : "Box";
+		const group = regional ? item.dexGroupName || "regional-dex" : "box";
 		if (!groups.has(group)) groups.set(group, []);
-		groups.get(group).push(`${item.name} (${entry?.entryNumber ?? item.id})`);
+		groups.get(group).push(item);
 	}
-	const blocks = [];
-	for (const [group, lines] of groups) {
-		if (!boxed) return lines.join("\n");
-		for (let i = 0; i < lines.length; i += 30) {
-			blocks.push(
-				`${group} ${i / 30 + 1}\n${lines.slice(i, i + 30).join("\n")}`,
-			);
+	const result = [];
+	for (const [group, members] of groups) {
+		for (let i = 0; i < members.length; i += BOX_SIZE) {
+			result.push({
+				title: `${formatDexName(group)} ${i / BOX_SIZE + 1}`,
+				items: members.slice(i, i + BOX_SIZE),
+			});
 		}
 	}
-	return blocks.join("\n\n");
+	return result;
+}
+
+export function formatOutput(items, boxed, regional) {
+	const display = displayItems(items, regional);
+	const lines = (entries) =>
+		entries.map((item) => `${item.name} (${item.number})`).join("\n");
+	if (!boxed) return lines(display);
+	return boxes(display, Boolean(regional))
+		.map((box) => `${box.title}\n${lines(box.items)}`)
+		.join("\n\n");
 }

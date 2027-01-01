@@ -1,4 +1,4 @@
-import { sortPokemon } from "./output";
+import { sortPokemon, displayItems } from "./output";
 import { useEffect } from "react";
 import { useState } from "react";
 import "./App.css";
@@ -82,17 +82,6 @@ function App() {
 		setSortMode(selectedGame ? "regional" : "national");
 	}, [selectedGame]);
 
-	const getDisplayNumber = (pokemon) => {
-		if (sortMode === "regional" && selectedGame) {
-			const regionalEntry = regionalDexMap.get(pokemon.name);
-			if (typeof regionalEntry?.entryNumber === "number") {
-				return regionalEntry.entryNumber;
-			}
-		}
-
-		return Number(pokemon.id);
-	};
-
 	const saveCurrentList = (inputName) => {
 		if (sortedSelected.length === 0) {
 			return;
@@ -107,15 +96,10 @@ function App() {
 			createdAt: now,
 			boxView: groupByBox,
 			sortMode,
-			pokemon: sortedSelected.map((pokemon) => {
-				const regionalEntry = regionalDexMap.get(pokemon.name);
-				return {
-					id: String(pokemon.id),
-					name: pokemon.name,
-					number: getDisplayNumber(pokemon),
-					dexGroupName: regionalEntry?.groupName || null,
-				};
-			}),
+			pokemon: displayItems(
+				sortedSelected,
+				sortMode === "regional" ? regionalDexMap : null,
+			),
 			checkedIds: [],
 		};
 
@@ -232,7 +216,10 @@ function App() {
 					<div className="list">
 						<SavedListsHome
 							savedLists={savedLists}
-							onCreateNew={() => { clear(); setActiveView({ type: "builder", listId: null }); }}
+							onCreateNew={() => {
+								clear();
+								setActiveView({ type: "builder", listId: null });
+							}}
 							onOpenList={(listId) => setActiveView({ type: "saved", listId })}
 							onRenameList={renameSavedList}
 							onDeleteList={deleteSavedList}
