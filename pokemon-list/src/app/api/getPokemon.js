@@ -1,9 +1,21 @@
 const base = "https://pokeapi.co/api/v2";
 
+// Limit simultaneous requests across types, versions and regional dexes.
+const queue = [];
+let active = 0;
+
 async function request(url) {
-	const response = await fetch(url);
-	if (!response.ok) throw new Error(`PokeAPI returned ${response.status}`);
-	return response.json();
+	if (active >= 4) await new Promise((resolve) => queue.push(resolve));
+	else active++;
+	try {
+		const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+		if (!response.ok) throw new Error(`PokeAPI returned ${response.status}`);
+		return await response.json();
+	} finally {
+		const next = queue.shift();
+		if (next) next();
+		else active--;
+	}
 }
 
 export const getPokemonDetails = request;
