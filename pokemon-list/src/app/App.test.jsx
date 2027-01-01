@@ -133,3 +133,26 @@ it("shows a catalogue error and blocks import when offline", async () => {
 	await screen.findByText(/Could not load Pokémon data/);
 	expect(screen.getByText("Import names").disabled).toBe(true);
 });
+
+it("keeps a manual selection when switching tabs or failing to load a game", async () => {
+	const fallback = fetch;
+	vi.stubGlobal("fetch", async url => {
+		if (url.includes("/version?")) return Response.json({results:[{name:"red",url:"/version/1/"}]});
+		if (url.endsWith("/version/red")) return new Response(null,{status:503});
+		return fallback(url);
+	});
+	builder();
+	click("Manual");
+	fireEvent.click(await screen.findByText("mew (151)"));
+	click("Game");
+	await screen.findByText("Red");
+	expect(screen.getByText("mew (151)")).toBeTruthy();
+	const choose = () => fireEvent.change(screen.getByLabelText("Game:"),{target:{value:"red"}});
+	vi.stubGlobal("confirm",()=>false);
+	choose();
+	expect(screen.getByLabelText("Game:").value).toBe("");
+	vi.stubGlobal("confirm",()=>true);
+	choose();
+	await screen.findByText(/Could not load the game dex/);
+	expect(screen.getByText("mew (151)")).toBeTruthy();
+});
