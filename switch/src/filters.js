@@ -1,4 +1,4 @@
-export const defaults = { platform: "Switch" };
+export const defaults = { platform: "Switch", limit: 5, discount: 0 };
 
 const platforms = {
 	Switch: "system_type:nintendoswitch AND -system_type:nintendoswitch2",
@@ -12,7 +12,8 @@ export function europeanQuery(filters = defaults) {
 		"price_has_discount_b:true",
 		"sorting_title:*",
 		platforms[filters.platform],
-		"price_lowest_f:[0 TO 4.99]",
+		`price_sorting_f:[0 TO ${filters.limit ? (filters.limit - 0.01).toFixed(2) : "*"}]`,
+		`price_discount_percentage_f:[${filters.discount} TO 100]`,
 	];
 	return {
 		fq: conditions.join(" AND "),
