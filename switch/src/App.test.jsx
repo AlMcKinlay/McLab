@@ -107,3 +107,42 @@ it("resets pagination and deal counts when switching platforms", async () => {
 		expect.objectContaining({ platform: "Switch 2" }),
 	);
 });
+
+it("submits and clears title searches without losing other filters", async () => {
+	loadPage.mockResolvedValue(page);
+	render(<App />);
+	await screen.findByText("Example");
+	fireEvent.change(screen.getByLabelText("Sale price"), {
+		target: { value: "10" },
+	});
+	fireEvent.change(screen.getByLabelText("Minimum discount"), {
+		target: { value: "50" },
+	});
+	fireEvent.change(screen.getByLabelText("Sort by"), {
+		target: { value: "discount" },
+	});
+	const calls = loadPage.mock.calls.length;
+	fireEvent.change(screen.getByLabelText("Game title"), {
+		target: { value: "Farm" },
+	});
+	expect(loadPage.mock.calls).toHaveLength(calls);
+	fireEvent.click(screen.getByText("Search"));
+	await screen.findByText("Example");
+	expect(loadPage).toHaveBeenLastCalledWith(
+		"Europe",
+		0,
+		expect.objectContaining({
+			limit: 10,
+			discount: 50,
+			order: "discount",
+			search: "Farm",
+		}),
+	);
+	fireEvent.click(screen.getByText("Clear search"));
+	await screen.findByText("Example");
+	expect(loadPage).toHaveBeenLastCalledWith(
+		"Europe",
+		0,
+		expect.objectContaining({ limit: 10, search: "" }),
+	);
+});

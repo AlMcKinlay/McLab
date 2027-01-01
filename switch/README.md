@@ -1,7 +1,10 @@
 # Switch sales
 
-Europe uses Nintendo’s UK search service and displays discounted games under
-£5. The browser loads 50 deals at a time and caches each page in memory for
+Europe uses Nintendo’s UK search service. It defaults to original Switch
+games under £5. Choose Switch 2 or Both to include newer titles. Sale price
+caps are exclusive and minimum discounts are inclusive. Submit a title
+search to match all entered words. Filters and sorting apply to the whole
+catalogue and reset pagination. The browser loads 50 deals at a time and caches each page in memory for
 five minutes. Switching regions reopens the first page. Retry repeats only
 the failed request, keeping previously loaded rows visible.
 
