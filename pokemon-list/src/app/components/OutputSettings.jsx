@@ -1,3 +1,4 @@
+import { useCopy } from "shared-utils/useCopy.js";
 import { formatOutput } from "../output";
 import { useState } from "react";
 
@@ -31,16 +32,8 @@ function OutputSettings({
 		setIsNamingList(false);
 	};
 
-	const copyToClipboard = () => {
-		const text = formatOutput(
-			selected,
-			groupByBox,
-			sortMode === "regional" ? regionalDexMap : null,
-		);
-		navigator.clipboard
-			.writeText(text)
-			.catch((err) => console.error("Failed to copy:", err));
-	};
+	const text = formatOutput(selected, groupByBox, sortMode === "regional" ? regionalDexMap : null);
+	const [copyToClipboard, copied] = useCopy(text);
 
 	return (
 		<>
@@ -69,9 +62,11 @@ function OutputSettings({
 			<button className="btn btn-primary" onClick={clear}>
 				Clear
 			</button>
-			<button className="btn btn-secondary" onClick={copyToClipboard}>
+			<button className="btn btn-secondary" disabled={!text} onClick={copyToClipboard}>
 				Copy
 			</button>
+			{copied === true && <p role="status">Copied.</p>}
+			{copied === false && <label>Copy manually<textarea readOnly value={text} onFocus={e => e.target.select()} /></label>}
 			{isNamingList ? (
 				<div className="saved-inline-edit">
 					<input

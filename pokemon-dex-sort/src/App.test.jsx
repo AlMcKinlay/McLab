@@ -39,6 +39,11 @@ it("uses API identifiers, keeps duplicates stable and separates unknown names", 
 		"Nidorina | dex: 30 | box: 1\nNIDORINA | dex: 30 | box: 1\nNidoqueen | dex: 31 | box: 2",
 	);
 	expect(screen.getByText("Unknown names (1): Missing")).toBeTruthy();
+	fireEvent.click(screen.getByText("Copy Output"));
+	await screen.findByText(/Copy failed/);
+	fireEvent.change(screen.getByLabelText("Input Names"), {target:{value:"new"}});
+	expect(screen.getByText("Copy Output").disabled).toBe(true);
+	expect(output.value).toBe("");
 	fireEvent.click(screen.getByText("Clear"));
 	expect(output.value).toBe("");
 	expect(screen.queryByText(/Unknown names/)).toBeNull();
