@@ -185,3 +185,22 @@ it("highlights both winning lines and removes only the broken one", () => {
 	expect(document.querySelectorAll("[data-winning]")).toHaveLength(5);
 	expect(screen.getByText(items[0]).hasAttribute("data-winning")).toBe(true);
 });
+
+it("restores an unfinished draft and clears it independently of history", () => {
+	open();
+	fill("Bingo Items:",items.join("\n"));
+	click("Generate Board");
+	fill("Bingo Items:", "one\ntwo");
+	fill("Board Name:", "Draft");
+	fill("Free Space Text:", "Centre");
+	fill("Quantity:", "3");
+	open();
+	expect(screen.getByLabelText("Bingo Items:").value).toBe("one\ntwo");
+	expect(screen.getByLabelText("Board Name:").value).toBe("Draft");
+	expect(screen.getByLabelText("Free Space Text:").value).toBe("Centre");
+	expect(screen.getByLabelText("Quantity:").value).toBe("3");
+	click("Clear Draft");
+	open();
+	expect(screen.getByLabelText("Bingo Items:").value).toBe("");
+	expect(loadBoards()).toHaveLength(1);
+});
