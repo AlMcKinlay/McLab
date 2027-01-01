@@ -49,8 +49,8 @@ const BingoCard = styled.div`
 `;
 
 const Square = styled.button`
-	&:disabled {
-		cursor: default;
+	&:disabled { cursor: default; }
+	&[aria-pressed="true"] {
 		${marked}
 	}
 `;
@@ -88,7 +88,7 @@ function Board({
 							<Square
 								key={index}
 								type="button"
-								disabled={isMarked(completed, index)}
+								disabled={index === FREE_SPACE}
 								aria-pressed={isMarked(completed, index)}
 								onClick={() => complete(index)}
 							>
