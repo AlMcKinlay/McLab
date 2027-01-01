@@ -80,7 +80,7 @@ export function play(game, index) {
 		currentPlayer:
 			winner || draw ? currentPlayer : currentPlayer === "X" ? "O" : "X",
 		bullets: bullet ? bullets.filter((item) => item !== bullet) : bullets,
-		projectile: bullet ?? null,
+		projectile: bullet ? { ...bullet, previousBoard: board } : null,
 	};
 }
 

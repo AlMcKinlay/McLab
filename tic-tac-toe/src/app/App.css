@@ -53,6 +53,7 @@
 }
 
 .tic-board {
+	--travel-cells: 3.2;
 	--cell-size: min(116px, (100cqi - 2 * var(--cell-gap)) / 3);
 	--icon-width: min(78px, var(--cell-size) * 0.85);
 	align-self: center;
@@ -151,17 +152,32 @@
 }
 
 .bullet-projectile.right {
-	animation: bill-right 0.65s ease-in forwards;
+	animation: bill-right var(--travel-time) linear forwards;
 }
 
 .bullet-projectile.left {
 	transform: scaleX(-1);
-	animation: bill-left 0.65s ease-in forwards;
+	animation: bill-left var(--travel-time) linear forwards;
+}
+
+/* Hide each mark when the moving centre reaches that column. */
+.clearing-mark {
+	animation: clear-mark
+		calc(var(--travel-time) * var(--distance) / var(--travel-cells))
+		steps(1, end) forwards;
+}
+
+@keyframes clear-mark {
+	to {
+		opacity: 0;
+	}
 }
 
 @keyframes bill-right {
 	to {
-		transform: translateX(calc((var(--cell-size) + var(--cell-gap)) * -3.2))
+		transform: translateX(
+				calc((var(--cell-size) + var(--cell-gap)) * var(--travel-cells) * -1)
+			)
 			scaleX(-1);
 		opacity: 0;
 	}
@@ -169,7 +185,9 @@
 
 @keyframes bill-left {
 	to {
-		transform: translateX(calc((var(--cell-size) + var(--cell-gap)) * 3.2));
+		transform: translateX(
+			calc((var(--cell-size) + var(--cell-gap)) * var(--travel-cells))
+		);
 		opacity: 0;
 	}
 }
@@ -194,14 +212,13 @@
 	}
 }
 
-
 .tic-cell:focus-visible {
 	outline: 3px solid var(--color-info);
 	outline-offset: 2px;
 }
 
-
 @media (prefers-reduced-motion: reduce) {
+	.clearing-mark,
 	.bullet-projectile {
 		display: none;
 	}
