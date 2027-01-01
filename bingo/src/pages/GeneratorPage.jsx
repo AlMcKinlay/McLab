@@ -87,6 +87,7 @@ function GeneratorPage() {
 					items,
 					boardName,
 					centre,
+					boardId,
 				),
 			};
 			newBoards.push(newBoard);
@@ -99,8 +100,8 @@ function GeneratorPage() {
 		const removed = boards.find((board) => board.id === boardId);
 		const remaining = boards.filter((board) => board.id !== boardId);
 		setBoards(remaining);
-		const key = progressId(removed.items);
-		if (!remaining.some((board) => progressId(board.items) === key))
+		const key = progressId(removed);
+		if (!remaining.some((board) => progressId(board) === key))
 			deleteBoardProgress(key);
 	};
 
@@ -121,6 +122,7 @@ function GeneratorPage() {
 									b.items,
 									editingName.trim(),
 									b.freeSpaceText,
+									b.id,
 								),
 							}
 						: b,

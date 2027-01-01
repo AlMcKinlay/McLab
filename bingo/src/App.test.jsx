@@ -163,3 +163,16 @@ it("counts case and whitespace variants and the free space only once", () => {
 	expect(screen.getByText(/24 distinct/)).toBeTruthy();
 	expect(loadBoards()).toEqual([]);
 });
+
+it("isolates identical layouts by ID and shares each board's progress across reloads", () => {
+	const link = (id) => "/bingo/?board=" + encodeURIComponent(btoa(JSON.stringify({id,items})));
+	const first = link("board-" + crypto.randomUUID());
+	const second = link("board-" + crypto.randomUUID());
+	open(first);
+	click(items[0]);
+	open(second);
+	expect(screen.getByText(items[0]).getAttribute("aria-pressed")).toBe("false");
+	expect(loadBoards()).toHaveLength(2);
+	open(first);
+	expect(screen.getByText(items[0]).getAttribute("aria-pressed")).toBe("true");
+});

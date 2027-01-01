@@ -26,7 +26,7 @@ const ViewerContainer = styled.div`
 
 function ViewerPage({ data }) {
 	const { items: boardItems, name: boardName, freeSpaceText } = data;
-	const [boardId] = useState(() => progressId(boardItems));
+	const [boardId] = useState(() => progressId(data));
 	const [completed, setCompleted] = useState(() => loadBoardProgress(boardId));
 
 	useEffect(() => {
