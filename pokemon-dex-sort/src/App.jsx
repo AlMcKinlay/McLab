@@ -1,3 +1,4 @@
+import { useCopy } from "shared-utils/useCopy.js";
 import { useEffect, useMemo, useState } from "react";
 import "shared-utils/theme-variables.css";
 import "shared-utils/shared-styles.css";
@@ -72,10 +73,7 @@ function App() {
 		setUnknownNames([]);
 	};
 
-	const handleCopy = async () => {
-		if (!output) return;
-		await navigator.clipboard.writeText(output);
-	};
+	const [handleCopy, copied] = useCopy(output);
 
 	return (
 		<div className="App">
@@ -106,7 +104,7 @@ function App() {
 							className="game-input"
 							placeholder="pikachu&#10;bulbasaur&#10;mew"
 							value={input}
-							onChange={(event) => setInput(event.target.value)}
+							onChange={(event) => {setInput(event.target.value); setOutput(""); setUnknownNames([]);}}
 						/>
 					</section>
 
@@ -150,6 +148,7 @@ function App() {
 					</button>
 				</div>
 
+				{copied !== null && <p role="status">{copied ? "Copied." : "Copy failed. Select the sorted output and copy it manually."}</p>}
 				<div className="small">Input entries: {inputNames.length}</div>
 
 				{unknownNames.length > 0 && (

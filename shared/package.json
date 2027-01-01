@@ -7,7 +7,8 @@
 	"files": [
 		"utils.js",
 		"theme-variables.css",
-		"pokemon.js"
+		"pokemon.js",
+		"useCopy.js"
 	],
 	"private": true,
 	"scripts": {
