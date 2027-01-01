@@ -128,3 +128,16 @@ it("counts a draw and starts the rematch with O", () => {
 	fireEvent.click(screen.getByText("Rematch"));
 	expect(screen.getByText("Current player: O")).toBeTruthy();
 });
+
+it.each([
+	[0, 1, 2],
+	[8, 7, 6],
+])("clears marks in travel order from corner %i", (corner, near, far) => {
+	vi.useFakeTimers();
+	render(<App />);
+	[near, far, corner].forEach(clickCell);
+	expect(screen.getByText("X").style.getPropertyValue("--distance")).toBe("1");
+	expect(screen.getByText("O").style.getPropertyValue("--distance")).toBe("2");
+	act(() => vi.advanceTimersByTime(650));
+	expect(document.querySelectorAll(".clearing-mark")).toHaveLength(0);
+});

@@ -61,10 +61,12 @@ function App() {
 					</div>
 					<div
 						className="tic-board"
+						style={{ "--travel-time": BULLET_DURATION_MS + "ms" }}
 						role="group"
 						aria-label="Tic tac toe board"
 					>
 						{board.map((cell, index) => {
+							const clearing = !cell && projectile?.previousBoard[index];
 							const isWinningCell = winningLine.includes(index);
 							const hasBullet = bulletAt(game, index);
 							const isDisabled = Boolean(
@@ -89,7 +91,19 @@ function App() {
 									className={`tic-cell ${isWinningCell ? "winning" : ""} ${isDisabled ? "disabled" : ""}`}
 									onClick={triggerCellAction}
 								>
-									<span>{cell}</span>
+									{clearing ? (
+										<span
+											aria-hidden="true"
+											className="clearing-mark"
+											style={{
+												"--distance": Math.abs((index % 3) - projectile.col),
+											}}
+										>
+											{clearing}
+										</span>
+									) : (
+										<span>{cell}</span>
+									)}
 									{hasBullet ? (
 										<span className={`bullet-corner ${hasBullet.direction}`}>
 											<img
