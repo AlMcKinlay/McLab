@@ -41,7 +41,7 @@ function Sales({ region, filters }) {
 	});
 	return (
 		<>
-			{region === "Europe" && <p>UK store · Discounted games under £5</p>}
+			{region === "Europe" && <p>UK store · Discounted games</p>}
 			{region === "USA" && (
 				<p>
 					{!available && "US prices are unavailable here. "}
@@ -145,6 +145,38 @@ export default function App() {
 						>
 							{["Switch", "Switch 2", "Both"].map((name) => (
 								<option key={name}>{name}</option>
+							))}
+						</select>
+					</label>
+					<label>
+						Sale price
+						<select
+							value={filters.limit}
+							onChange={(event) =>
+								setFilters({ ...filters, limit: Number(event.target.value) })
+							}
+						>
+							<option value="0">Any price</option>
+							{[2, 5, 10, 15, 20, 30, 50].map((limit) => (
+								<option key={limit} value={limit}>
+									Under £{limit}
+								</option>
+							))}
+						</select>
+					</label>
+					<label>
+						Minimum discount
+						<select
+							value={filters.discount}
+							onChange={(event) =>
+								setFilters({ ...filters, discount: Number(event.target.value) })
+							}
+						>
+							<option value="0">Any discount</option>
+							{[10, 25, 50, 70, 75, 80, 90].map((percent) => (
+								<option key={percent} value={percent}>
+									{percent}% or more
+								</option>
 							))}
 						</select>
 					</label>
