@@ -19,6 +19,7 @@ export function europeanPrice(game) {
 	if (original !== null && (!Number.isFinite(original) || original < price))
 		return null;
 	return {
+		platform: game.system_names_txt?.join?.(", "),
 		id: game.fs_id ?? game.url,
 		title: game.title,
 		url: game.url?.startsWith("/en-gb/")

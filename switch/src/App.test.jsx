@@ -53,7 +53,7 @@ it("keeps loaded prices and retries just the failed page", async () => {
 	expect(screen.getByText("£1.25")).toBeTruthy();
 	fireEvent.click(screen.getByText("Retry"));
 	await screen.findByText("Next");
-	expect(loadPage.mock.calls).toEqual([
+	expect(loadPage.mock.calls.map((call) => call.slice(0, 2))).toEqual([
 		["Europe", 0],
 		["Europe", 1],
 		["Europe", 1],
@@ -87,4 +87,23 @@ it("offers the US store without sending an unconfigured request", async () => {
 	);
 	expect(screen.queryByText("Loading deals…")).toBeNull();
 	expect(loadPage).toHaveBeenCalledTimes(1);
+});
+
+it("resets pagination and deal counts when switching platforms", async () => {
+	loadPage
+		.mockResolvedValueOnce({ ...page, more: true, total: 51 })
+		.mockResolvedValueOnce(page)
+		.mockResolvedValueOnce({ ...page, total: 1 });
+	render(<App />);
+	fireEvent.click(await screen.findByText("Load more"));
+	await screen.findByText("Example");
+	fireEvent.change(screen.getByLabelText("Platform"), {
+		target: { value: "Switch 2" },
+	});
+	await screen.findByText("Showing 1 of 1 deals");
+	expect(loadPage).toHaveBeenLastCalledWith(
+		"Europe",
+		0,
+		expect.objectContaining({ platform: "Switch 2" }),
+	);
 });

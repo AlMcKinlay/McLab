@@ -160,3 +160,19 @@ table td:first-child {
 		font-size: 0.875rem;
 	}
 }
+
+.filters {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+	gap: 1rem;
+	text-align: left;
+}
+
+.filters select {
+	margin: 0.4rem 0 0;
+}
+
+.platform {
+	display: block;
+	margin-top: 0.25rem;
+}

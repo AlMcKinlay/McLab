@@ -1,3 +1,4 @@
+import { defaults } from "./filters";
 import { useState, useEffect } from "react";
 import { initializeTheme } from "shared-utils";
 import { regions } from "./regions";
@@ -5,7 +6,7 @@ import { loadPage, mergeEntries } from "./sales";
 import GameEntry from "./GameEntry";
 import "./App.css";
 
-function Sales({ region }) {
+function Sales({ region, filters }) {
 	const [page, setPage] = useState(0);
 	const [attempt, setAttempt] = useState(0);
 	const [sales, setSales] = useState({ entries: [], skipped: 0 });
@@ -15,13 +16,14 @@ function Sales({ region }) {
 	useEffect(() => {
 		if (!available) return;
 		let current = true;
-		loadPage(region, page)
+		loadPage(region, page, filters)
 			.then((result) => {
 				if (!current) return;
 				setSales((previous) => ({
 					entries: mergeEntries(previous.entries, result.entries),
 					skipped: previous.skipped + result.skipped,
 					more: result.more,
+					total: result.total,
 				}));
 				setStatus("ready");
 			})
@@ -31,7 +33,7 @@ function Sales({ region }) {
 		return () => {
 			current = false;
 		};
-	}, [available, region, page, attempt]);
+	}, [available, region, page, attempt, filters]);
 
 	const money = new Intl.NumberFormat(currency === "GBP" ? "en-GB" : "en-US", {
 		style: "currency",
@@ -46,6 +48,11 @@ function Sales({ region }) {
 					<a href="https://www.nintendo.com/us/store/sales-and-deals/">
 						See Nintendo US deals
 					</a>
+				</p>
+			)}
+			{sales.total > 0 && (
+				<p aria-live="polite">
+					Showing {sales.entries.length} of {sales.total} deals
 				</p>
 			)}
 			{sales.entries.length > 0 && (
@@ -107,6 +114,7 @@ function Sales({ region }) {
 
 export default function App() {
 	const [region, setRegion] = useState("Europe");
+	const [filters, setFilters] = useState(defaults);
 	useEffect(initializeTheme, []);
 	return (
 		<div className="App">
@@ -125,7 +133,28 @@ export default function App() {
 					<option key={name}>{name}</option>
 				))}
 			</select>
-			<Sales key={region} region={region} />
+			{region === "Europe" && (
+				<div className="filters">
+					<label>
+						Platform
+						<select
+							value={filters.platform}
+							onChange={(event) =>
+								setFilters({ ...filters, platform: event.target.value })
+							}
+						>
+							{["Switch", "Switch 2", "Both"].map((name) => (
+								<option key={name}>{name}</option>
+							))}
+						</select>
+					</label>
+				</div>
+			)}
+			<Sales
+				key={region + JSON.stringify(filters)}
+				region={region}
+				filters={region === "Europe" ? filters : undefined}
+			/>
 		</div>
 	);
 }
