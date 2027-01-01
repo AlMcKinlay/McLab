@@ -38,14 +38,21 @@ function App() {
 			<header className="tic-header">
 				<h1>Tic Tac Toe: Bullet Bill</h1>
 				<p className="tic-subtitle">
-					Click a Bullet Bill corner to wipe its full row and blast off-screen.
+					Choose a corner with a projectile to clear its row. Each corner works
+					once and uses your turn.
 				</p>
 			</header>
 
 			<main className="tic-main">
 				<div className="tic-panel">
-					<div className="tic-status">{statusMessage}</div>
-					<div className="tic-board" role="grid" aria-label="Tic tac toe board">
+					<div className="tic-status" role="status">
+						{statusMessage}
+					</div>
+					<div
+						className="tic-board"
+						role="group"
+						aria-label="Tic tac toe board"
+					>
 						{board.map((cell, index) => {
 							const isWinningCell = winningLine.includes(index);
 							const hasBullet = bulletAt(game, index);
@@ -56,34 +63,26 @@ function App() {
 								setGame((previous) => play(previous, index));
 
 							return (
-								<div
+								<button
 									key={index}
-									role="button"
-									tabIndex={isDisabled ? -1 : 0}
+									type="button"
+									disabled={isDisabled}
+									aria-label={`Row ${Math.floor(index / 3) + 1}, column ${(index % 3) + 1}: ${hasBullet ? "clear row" : (cell ?? "empty")}`}
 									className={`tic-cell ${isWinningCell ? "winning" : ""} ${isDisabled ? "disabled" : ""}`}
 									onClick={triggerCellAction}
-									onKeyDown={(event) => {
-										if (
-											!isDisabled &&
-											(event.key === "Enter" || event.key === " ")
-										) {
-											event.preventDefault();
-											triggerCellAction();
-										}
-									}}
 								>
 									<span>{cell}</span>
 									{hasBullet ? (
-										<div className={`bullet-corner ${hasBullet.direction}`}>
+										<span className={`bullet-corner ${hasBullet.direction}`}>
 											<img
 												className="bullet-image"
 												src={`${import.meta.env.BASE_URL}bullet-bill.png`}
 												alt=""
 												aria-hidden="true"
 											/>
-										</div>
+										</span>
 									) : null}
-								</div>
+								</button>
 							);
 						})}
 
