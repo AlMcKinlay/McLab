@@ -1,17 +1,143 @@
-import { expect, it, vi } from "vitest";
-import { flushSync } from "react-dom";
-import { createRoot } from "react-dom/client";
+import { StrictMode } from "react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it } from "vitest";
+import { loadBoards, STORAGE_KEYS } from "./utils/boardUtils";
 import App from "./App";
 
-it("renders Generate Board", () => {
-	vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn() }));
-	const div = document.createElement("div");
-	const root = createRoot(div);
-	try {
-		flushSync(() => root.render(<App />));
-		expect(div.textContent).toContain("Generate Board");
-	} finally {
-		root.unmount();
-		vi.unstubAllGlobals();
+const items = Array.from({ length: 24 }, (_, i) => "Square " + i);
+
+function open(url = "/bingo/") {
+	cleanup();
+	history.replaceState(null, "", url);
+	render(
+		<StrictMode>
+			<App />
+		</StrictMode>,
+	);
+}
+
+function fill(label, value) {
+	fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+function click(text) {
+	fireEvent.click(screen.getByText(text));
+}
+
+afterEach(() => {
+	cleanup();
+	localStorage.clear();
+	document.documentElement.removeAttribute("data-theme");
+	history.replaceState(null, "", "/");
+});
+
+it("requires 24 nonblank entries", () => {
+	open();
+	fill("Bingo Items:", [...items.slice(1), "  "].join("\n"));
+	click("Generate Board");
+	expect(screen.getByText(/at least 24/)).toBeTruthy();
+	expect(loadBoards()).toEqual([]);
+});
+
+it("draws 24 entries without replacement and caps batches at ten", () => {
+	open();
+	const pool = [...items, "extra"];
+	fill("Bingo Items:", pool.join("\n"));
+	fill("Quantity:", "11");
+	fill("Board Name:", "[Quiz");
+	click("Generate Board");
+	expect(loadBoards()).toHaveLength(10);
+	for (const board of loadBoards()) {
+		expect(board.items).toHaveLength(24);
+		expect(new Set(board.items).size).toBe(24);
+		expect(board.items.every((item) => pool.includes(item))).toBe(true);
 	}
+	open();
+	fill("Bingo Items:", items.join("\n"));
+	fill("Board Name:", "[Quiz");
+	click("Generate Board");
+	expect(loadBoards()[0].name).toBe("[Quiz 11");
+});
+
+it("round-trips Unicode, preserves progress after rename and clears it on deletion", () => {
+	open();
+	fill("Bingo Items:", [...items.slice(1), "雪"].join("\n"));
+	fill("Board Name:", "Quiz 🎉");
+	fill("Free Space Text:", "⭐");
+	click("Generate Board");
+	open(screen.getByText("Open").href);
+	expect(screen.getByText("Quiz 🎉 1")).toBeTruthy();
+	expect(screen.getByText("⭐")).toBeTruthy();
+	click("雪");
+	open();
+	click("Rename");
+	fireEvent.change(screen.getByDisplayValue("Quiz 🎉 1"), {
+		target: { value: "Renamed" },
+	});
+	click("Save");
+	open(screen.getByText("Open").href);
+	expect(screen.getByText("Renamed")).toBeTruthy();
+	expect(screen.getByText("雪").getAttribute("aria-pressed")).toBe("true");
+	expect(loadBoards()).toHaveLength(1);
+	expect(
+		Object.keys(localStorage).filter((k) =>
+			k.startsWith(STORAGE_KEYS.BOARD_PREFIX),
+		),
+	).toHaveLength(1);
+	open();
+	click("Delete");
+	expect(loadBoards()).toEqual([]);
+	expect(
+		Object.keys(localStorage).some((k) =>
+			k.startsWith(STORAGE_KEYS.BOARD_PREFIX),
+		),
+	).toBe(false);
+});
+
+it.each([items, { items, name: "Classic", freeSpaceText: "Bonus" }])(
+	"opens legacy link %# and restores its original progress key",
+	(data) => {
+		const key = STORAGE_KEYS.BOARD_PREFIX + btoa(JSON.stringify(items));
+		localStorage.setItem(key, JSON.stringify({ 0: true }));
+		open("/bingo/?board=" + encodeURIComponent(btoa(JSON.stringify(data))));
+		expect(screen.getByText(data.freeSpaceText || "Free space")).toBeTruthy();
+		expect(JSON.parse(localStorage.getItem(key))).toEqual({ 0: true });
+		click("Clear Checked");
+		expect(JSON.parse(localStorage.getItem(key))).toEqual({});
+	},
+);
+
+it.each([{}, items.slice(1), { items, name: {} }, [...items.slice(1), null]])(
+	"rejects malformed board %#",
+	(data) => {
+		open("/bingo/?board=" + encodeURIComponent(btoa(JSON.stringify(data))));
+		expect(screen.getByText("Generate Board")).toBeTruthy();
+		expect(loadBoards()).toEqual([]);
+	},
+);
+
+it("counts the free space, restores a win and resets only the player marks", () => {
+	const url =
+		"/bingo/?board=" + encodeURIComponent(btoa(JSON.stringify(items)));
+	open(url);
+	expect(screen.getByText("Free space").disabled).toBe(true);
+	for (const index of [0, 6, 17]) click(items[index]);
+	expect(screen.queryByRole("status")).toBeNull();
+	click(items[23]);
+	expect(screen.getByRole("status").textContent).toBe("Bingo!");
+	open(url);
+	expect(screen.getByRole("status").textContent).toBe("Bingo!");
+	click("Clear Checked");
+	expect(screen.queryByRole("status")).toBeNull();
+	expect(screen.getByText("Free space").disabled).toBe(true);
+	expect(screen.getByText(items[0]).disabled).toBe(false);
+});
+
+it("offers the board URL when clipboard access is unavailable", async () => {
+	open();
+	fill("Bingo Items:", items.join("\n"));
+	click("Generate Board");
+	click("Share");
+	const field = await screen.findByLabelText("Copy board link");
+	expect(field.value).toBe(screen.getByText("Open").href);
 });

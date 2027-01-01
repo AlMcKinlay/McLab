@@ -9,12 +9,12 @@ import ViewerPage from "./pages/ViewerPage";
 
 function App() {
 	useEffect(() => {
-		initializeTheme();
+		return initializeTheme();
 	}, []);
 
-	const isViewingBoard = getBoardDataFromUrl() !== null;
+	const board = getBoardDataFromUrl();
 
-	return isViewingBoard ? <ViewerPage /> : <GeneratorPage />;
+	return board ? <ViewerPage data={board} /> : <GeneratorPage />;
 }
 
 export default App;

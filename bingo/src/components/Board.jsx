@@ -1,4 +1,17 @@
-import styled from "styled-components";
+import styled, { css } from "styled-components";
+import { FREE_SPACE, hasBingo, isMarked } from "../utils/lines";
+
+const marked = css`
+	background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' preserveAspectRatio='none' viewBox='0 0 100 100'><path d='M100 0 L0 100 ' stroke='white' stroke-width='3'/><path d='M0 0 L100 100 ' stroke='white' stroke-width='3'/></svg>") !important;
+	background-repeat: no-repeat;
+	background-position: center center;
+	background-size:
+		100% 100%,
+		auto;
+	background-color: var(--color-success) !important;
+	color: var(--text-contrast);
+	border-color: var(--color-success-hover) !important;
+`;
 
 const BingoCard = styled.div`
 	display: grid;
@@ -8,7 +21,9 @@ const BingoCard = styled.div`
 	width: 100%;
 	height: 100%;
 
-	& > div {
+	& > button {
+		font-family: inherit;
+		color: inherit;
 		display: grid;
 		align-items: center;
 		justify-items: center;
@@ -26,10 +41,17 @@ const BingoCard = styled.div`
 		min-height: 80px;
 	}
 
-	& > div:hover {
+	& > button:not(:disabled):hover {
 		border-color: var(--color-info);
 		box-shadow: var(--shadow-lg);
 		background: var(--bg-secondary);
+	}
+`;
+
+const Square = styled.button`
+	&:disabled {
+		cursor: default;
+		${marked}
 	}
 `;
 
@@ -41,18 +63,6 @@ const BingoPlaceholder = styled.div`
 
 const Wrapper = styled.div`
 	display: grid;
-`;
-
-const Completed = styled.div`
-	background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' preserveAspectRatio='none' viewBox='0 0 100 100'><path d='M100 0 L0 100 ' stroke='white' stroke-width='3'/><path d='M0 0 L100 100 ' stroke='white' stroke-width='3'/></svg>") !important;
-	background-repeat: no-repeat;
-	background-position: center center;
-	background-size:
-		100% 100%,
-		auto;
-	background-color: var(--color-success) !important;
-	color: var(--text-contrast);
-	border-color: var(--color-success-hover) !important;
 `;
 
 function Board({
@@ -67,23 +77,26 @@ function Board({
 	let entries = [];
 	if (args.length >= 24) {
 		entries = args.slice(0, 24);
-		entries.splice(12, 0, freeSpaceText);
+		entries.splice(FREE_SPACE, 0, freeSpaceText);
 	}
 	return (
 		<Wrapper>
 			{entries.length > 0 ? (
 				<>
 					<BingoCard>
-						{entries.map((entry, index) =>
-							completed[index] === true ? (
-								<Completed key={index}>{entry}</Completed>
-							) : (
-								<div key={index} onClick={() => complete(index)}>
-									<div>{entry}</div>
-								</div>
-							),
-						)}
+						{entries.map((entry, index) => (
+							<Square
+								key={index}
+								type="button"
+								disabled={isMarked(completed, index)}
+								aria-pressed={isMarked(completed, index)}
+								onClick={() => complete(index)}
+							>
+								{entry}
+							</Square>
+						))}
 					</BingoCard>
+					{hasBingo(completed) && <p role="status">Bingo!</p>}
 					<div
 						style={{
 							display: "flex",
