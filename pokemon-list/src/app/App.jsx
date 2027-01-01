@@ -1,3 +1,4 @@
+import { sortPokemon } from "./output";
 import { useEffect } from "react";
 import { useState } from "react";
 import "./App.css";
@@ -29,39 +30,10 @@ function App() {
 	const [hasHydratedSavedLists, setHasHydratedSavedLists] = useState(false);
 	const [activeView, setActiveView] = useState({ type: "home", listId: null });
 
-	const sortedSelected = [...selected].sort((a, b) => {
-		if (sortMode === "regional" && selectedGame) {
-			const aRegional = regionalDexMap.get(a.name);
-			const bRegional = regionalDexMap.get(b.name);
-			const aGroupValue =
-				typeof aRegional?.groupIndex === "number"
-					? aRegional.groupIndex
-					: Number.MAX_SAFE_INTEGER;
-			const bGroupValue =
-				typeof bRegional?.groupIndex === "number"
-					? bRegional.groupIndex
-					: Number.MAX_SAFE_INTEGER;
-
-			if (aGroupValue !== bGroupValue) {
-				return aGroupValue - bGroupValue;
-			}
-
-			const aRegionalValue =
-				typeof aRegional?.entryNumber === "number"
-					? aRegional.entryNumber
-					: Number.MAX_SAFE_INTEGER;
-			const bRegionalValue =
-				typeof bRegional?.entryNumber === "number"
-					? bRegional.entryNumber
-					: Number.MAX_SAFE_INTEGER;
-
-			if (aRegionalValue !== bRegionalValue) {
-				return aRegionalValue - bRegionalValue;
-			}
-		}
-
-		return Number(a.id) - Number(b.id);
-	});
+	const sortedSelected = sortPokemon(
+		selected,
+		sortMode === "regional" ? regionalDexMap : null,
+	);
 
 	useEffect(() => {
 		initializeTheme();
@@ -78,7 +50,18 @@ function App() {
 
 			const parsed = JSON.parse(raw);
 			if (Array.isArray(parsed)) {
-				setSavedLists(parsed);
+				setSavedLists(
+					parsed.filter(
+						(list) =>
+							list?.id &&
+							typeof list.name === "string" &&
+							Array.isArray(list.pokemon) &&
+							list.pokemon.every(
+								(item) => item?.id && typeof item.name === "string",
+							) &&
+							(list.checkedIds == null || Array.isArray(list.checkedIds)),
+					),
+				);
 			}
 			setHasHydratedSavedLists(true);
 		} catch {
@@ -96,14 +79,8 @@ function App() {
 	}, [savedLists, hasHydratedSavedLists]);
 
 	useEffect(() => {
-		if (selectedGame && sortMode === "national") {
-			setSortMode("regional");
-		}
-
-		if (!selectedGame && sortMode === "regional") {
-			setSortMode("national");
-		}
-	}, [selectedGame, sortMode]);
+		setSortMode(selectedGame ? "regional" : "national");
+	}, [selectedGame]);
 
 	const getDisplayNumber = (pokemon) => {
 		if (sortMode === "regional" && selectedGame) {
@@ -128,7 +105,7 @@ function App() {
 			id: `${now}-${Math.random().toString(36).slice(2, 8)}`,
 			name,
 			createdAt: now,
-			boxView: true,
+			boxView: groupByBox,
 			sortMode,
 			pokemon: sortedSelected.map((pokemon) => {
 				const regionalEntry = regionalDexMap.get(pokemon.name);

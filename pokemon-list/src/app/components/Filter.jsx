@@ -69,56 +69,63 @@ function Filter({
 	selectTop,
 	selectAllVisible,
 }) {
+	const [error, setError] = useState(false);
 	const [types, setTypes] = useState([]);
 	const [gameOptions, setGameOptions] = useState([]);
 
 	useEffect(() => {
-		getAllTypes().then((res) => {
-			// Filter out special types and sort alphabetically
-			const pokemonTypes = res.results
-				.filter((type) => !["unknown", "shadow"].includes(type.name))
-				.sort((a, b) => a.name.localeCompare(b.name));
-			setTypes(pokemonTypes);
-		});
-	}, []);
+		if (mode !== "manual") return;
+		getAllTypes()
+			.then((res) => {
+				// Filter out special types and sort alphabetically
+				const pokemonTypes = res.results
+					.filter((type) => !["unknown", "shadow"].includes(type.name))
+					.sort((a, b) => a.name.localeCompare(b.name));
+				setTypes(pokemonTypes);
+			})
+			.catch(() => setError(true));
+	}, [mode]);
 
 	useEffect(() => {
-		getAllVersions().then((res) => {
-			const sortedVersions = [...res.results].sort((a, b) => {
-				const aId = getVersionIdFromUrl(a.url);
-				const bId = getVersionIdFromUrl(b.url);
-				return bId - aId;
-			});
-
-			const options = [];
-			sortedVersions.forEach((version) => {
-				if (
-					DLC_ONLY_VERSIONS.has(version.name) ||
-					JAPAN_SPECIFIC_VERSIONS.has(version.name)
-				) {
-					return;
-				}
-
-				const combo = GAME_DLC_COMBINATIONS.find(
-					(entry) => entry.base === version.name,
-				);
-
-				if (combo) {
-					options.push({
-						value: [combo.base, ...combo.dlcVersions].join(DLC_SEPARATOR),
-						label: combo.label,
-					});
-				}
-
-				options.push({
-					value: version.name,
-					label: formatGameName(version.name),
+		if (mode !== "game") return;
+		getAllVersions()
+			.then((res) => {
+				const sortedVersions = [...res.results].sort((a, b) => {
+					const aId = getVersionIdFromUrl(a.url);
+					const bId = getVersionIdFromUrl(b.url);
+					return bId - aId;
 				});
-			});
 
-			setGameOptions(options);
-		});
-	}, []);
+				const options = [];
+				sortedVersions.forEach((version) => {
+					if (
+						DLC_ONLY_VERSIONS.has(version.name) ||
+						JAPAN_SPECIFIC_VERSIONS.has(version.name)
+					) {
+						return;
+					}
+
+					const combo = GAME_DLC_COMBINATIONS.find(
+						(entry) => entry.base === version.name,
+					);
+
+					if (combo) {
+						options.push({
+							value: [combo.base, ...combo.dlcVersions].join(DLC_SEPARATOR),
+							label: combo.label,
+						});
+					}
+
+					options.push({
+						value: version.name,
+						label: formatGameName(version.name),
+					});
+				});
+
+				setGameOptions(options);
+			})
+			.catch(() => setError(true));
+	}, [mode]);
 
 	const _handleKeyDown = (e) => {
 		if (e.key === "Enter") {
@@ -138,8 +145,10 @@ function Filter({
 	if (mode === "game") {
 		return (
 			<div className="filter-control">
-				<label>Game:</label>
+				<label htmlFor="game-select">Game:</label>
+				{error && <p role="alert">Could not load game choices.</p>}
 				<select
+					id="game-select"
 					className="game-input"
 					value={gameFilter?.game || ""}
 					onChange={(event) => setGameFilter({ game: event.target.value })}
@@ -157,6 +166,7 @@ function Filter({
 
 	return (
 		<>
+			{error && <p role="alert">Could not load type choices.</p>}
 			<div className="filter-actions">
 				<button className="btn btn-secondary" onClick={selectAllVisible}>
 					Select all visible

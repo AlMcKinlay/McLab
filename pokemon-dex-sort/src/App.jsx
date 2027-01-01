@@ -4,12 +4,12 @@ import "shared-utils/shared-styles.css";
 import "./App.css";
 import { initializeTheme } from "shared-utils";
 
-const POKEMON_LIST_URL =
-	"https://pokeapi.co/api/v2/pokemon?offset=0&limit=1025";
-
-function normalizeName(name) {
-	return name.trim().toLowerCase().replace(/[’']/g, "").replace(/\s+/g, "-");
-}
+import {
+	getAllPokemon,
+	pokemonId,
+	pokemonNameKey,
+} from "shared-utils/pokemon.js";
+import { sortNames } from "./sort";
 
 function App() {
 	const [input, setInput] = useState("");
@@ -25,20 +25,17 @@ function App() {
 	useEffect(() => {
 		let isMounted = true;
 
-		fetch(POKEMON_LIST_URL)
-			.then((response) => {
-				if (!response.ok) {
-					throw new Error("Failed to load Pokémon list from PokeAPI");
-				}
-				return response.json();
-			})
-			.then((data) => {
+		getAllPokemon()
+			.then((pokemon) => {
 				if (!isMounted) return;
-				const map = new Map();
-				data.results.forEach((pokemon, index) => {
-					map.set(normalizeName(pokemon.name), index + 1);
-				});
-				setNameToDex(map);
+				setNameToDex(
+					new Map(
+						pokemon.map((item) => [
+							pokemonNameKey(item.name),
+							Number(pokemonId(item)),
+						]),
+					),
+				);
 				setStatus({ loading: false, error: null });
 			})
 			.catch(() => {
@@ -54,45 +51,18 @@ function App() {
 		};
 	}, []);
 
-	const totalInputCount = useMemo(() => {
-		return input
-			.split("\n")
-			.map((name) => name.trim())
-			.filter(Boolean).length;
-	}, [input]);
+	const inputNames = useMemo(
+		() =>
+			input
+				.split("\n")
+				.map((name) => name.trim())
+				.filter(Boolean),
+		[input],
+	);
 
 	const handleSort = () => {
-		if (status.loading || status.error) return;
-
-		const inputNames = input
-			.split("\n")
-			.map((name) => name.trim())
-			.filter(Boolean);
-
-		const known = [];
-		const unknown = [];
-
-		inputNames.forEach((rawName, originalIndex) => {
-			const dexNumber = nameToDex.get(normalizeName(rawName));
-			if (dexNumber) {
-				known.push({ rawName, dexNumber, originalIndex });
-			} else {
-				unknown.push(rawName);
-			}
-		});
-
-		known.sort(
-			(a, b) => a.dexNumber - b.dexNumber || a.originalIndex - b.originalIndex,
-		);
-
-		setOutput(
-			known
-				.map((entry) => {
-					const boxNumber = Math.ceil(entry.dexNumber / 30);
-					return `${entry.rawName} | dex: ${entry.dexNumber} | box: ${boxNumber}`;
-				})
-				.join("\n"),
-		);
+		const { output, unknown } = sortNames(inputNames, nameToDex);
+		setOutput(output);
 		setUnknownNames(unknown);
 	};
 
@@ -157,7 +127,9 @@ function App() {
 						type="button"
 						className="btn btn-primary"
 						onClick={handleSort}
-						disabled={status.loading || !input.trim()}
+						disabled={
+							status.loading || Boolean(status.error) || !inputNames.length
+						}
 					>
 						Sort by National Dex
 					</button>
@@ -178,7 +150,7 @@ function App() {
 					</button>
 				</div>
 
-				<div className="small">Input entries: {totalInputCount}</div>
+				<div className="small">Input entries: {inputNames.length}</div>
 
 				{unknownNames.length > 0 && (
 					<div className="message error">

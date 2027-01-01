@@ -1,17 +1,6 @@
+import { formatDexName } from "../output";
 import { useState } from "react";
 import PokemonCard from "./PokemonCard";
-
-const formatDexName = (dexName) =>
-	(dexName || "regional-dex")
-		.split("-")
-		.map((part) =>
-			part.length > 0
-				? part.length === 1
-					? part.toUpperCase()
-					: part.charAt(0).toUpperCase() + part.slice(1)
-				: part,
-		)
-		.join(" ");
 
 function SavedListView({
 	list,
