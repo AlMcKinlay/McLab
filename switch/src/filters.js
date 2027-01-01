@@ -3,6 +3,7 @@ export const defaults = {
 	limit: 5,
 	discount: 0,
 	order: "cheapest",
+	search: "",
 };
 
 const orders = {
@@ -18,7 +19,10 @@ const platforms = {
 };
 
 export function europeanQuery(filters = defaults) {
+	// Only pass literal words to Solr. Require each word within the title.
+	const words = filters.search.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 	const conditions = [
+		...words.map((word) => `title:*${word}*`),
 		"type:GAME",
 		"price_has_discount_b:true",
 		"sorting_title:*",

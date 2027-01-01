@@ -28,3 +28,8 @@ it.each([
 ])("uses stable server-side ordering for %s", (order, sort) => {
 	expect(europeanQuery({ ...defaults, order }).sort).toBe(sort + ",fs_id asc");
 });
+
+it("keeps punctuation out of the query and matches all title fragments", () => {
+	const { fq } = europeanQuery({ ...defaults, search: "Farm: (Tycoon!)" });
+	expect(fq).toContain("title:*farm* AND title:*tycoon*");
+});

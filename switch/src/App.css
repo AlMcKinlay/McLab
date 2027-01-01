@@ -176,3 +176,15 @@ table td:first-child {
 	display: block;
 	margin-top: 0.25rem;
 }
+
+.title-search {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-bottom: 1rem;
+}
+
+.title-search input {
+	flex: 1 1 14rem;
+	min-width: 0;
+}

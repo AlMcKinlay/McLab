@@ -114,6 +114,7 @@ function Sales({ region, filters }) {
 
 export default function App() {
 	const [region, setRegion] = useState("Europe");
+	const [search, setSearch] = useState("");
 	const [filters, setFilters] = useState(defaults);
 	useEffect(initializeTheme, []);
 	return (
@@ -134,66 +135,104 @@ export default function App() {
 				))}
 			</select>
 			{region === "Europe" && (
-				<div className="filters">
-					<label>
-						Platform
-						<select
-							value={filters.platform}
-							onChange={(event) =>
-								setFilters({ ...filters, platform: event.target.value })
-							}
-						>
-							{["Switch", "Switch 2", "Both"].map((name) => (
-								<option key={name}>{name}</option>
-							))}
-						</select>
-					</label>
-					<label>
-						Sale price
-						<select
-							value={filters.limit}
-							onChange={(event) =>
-								setFilters({ ...filters, limit: Number(event.target.value) })
-							}
-						>
-							<option value="0">Any price</option>
-							{[2, 5, 10, 15, 20, 30, 50].map((limit) => (
-								<option key={limit} value={limit}>
-									Under £{limit}
-								</option>
-							))}
-						</select>
-					</label>
-					<label>
-						Minimum discount
-						<select
-							value={filters.discount}
-							onChange={(event) =>
-								setFilters({ ...filters, discount: Number(event.target.value) })
-							}
-						>
-							<option value="0">Any discount</option>
-							{[10, 25, 50, 70, 75, 80, 90].map((percent) => (
-								<option key={percent} value={percent}>
-									{percent}% or more
-								</option>
-							))}
-						</select>
-					</label>
-					<label>
-						Sort by
-						<select
-							value={filters.order}
-							onChange={(event) =>
-								setFilters({ ...filters, order: event.target.value })
-							}
-						>
-							<option value="cheapest">Lowest price</option>
-							<option value="priciest">Highest price</option>
-							<option value="discount">Biggest discount</option>
-						</select>
-					</label>
-				</div>
+				<>
+					<form
+						className="title-search"
+						role="search"
+						onSubmit={(event) => {
+							event.preventDefault();
+							setFilters({ ...filters, search: search.trim() });
+						}}
+					>
+						<input
+							type="search"
+							className="game-input"
+							aria-label="Game title"
+							placeholder="Search game titles"
+							maxLength={100}
+							value={search}
+							onChange={(event) => setSearch(event.target.value)}
+						/>
+						<button className="btn btn-primary" type="submit">
+							Search
+						</button>
+						{filters.search && (
+							<button
+								type="button"
+								className="btn btn-secondary"
+								onClick={() => {
+									setSearch("");
+									setFilters({ ...filters, search: "" });
+								}}
+							>
+								Clear search
+							</button>
+						)}
+					</form>
+					<div className="filters">
+						<label>
+							Platform
+							<select
+								value={filters.platform}
+								onChange={(event) =>
+									setFilters({ ...filters, platform: event.target.value })
+								}
+							>
+								{["Switch", "Switch 2", "Both"].map((name) => (
+									<option key={name}>{name}</option>
+								))}
+							</select>
+						</label>
+						<label>
+							Sale price
+							<select
+								value={filters.limit}
+								onChange={(event) =>
+									setFilters({ ...filters, limit: Number(event.target.value) })
+								}
+							>
+								<option value="0">Any price</option>
+								{[2, 5, 10, 15, 20, 30, 50].map((limit) => (
+									<option key={limit} value={limit}>
+										Under £{limit}
+									</option>
+								))}
+							</select>
+						</label>
+						<label>
+							Minimum discount
+							<select
+								value={filters.discount}
+								onChange={(event) =>
+									setFilters({
+										...filters,
+										discount: Number(event.target.value),
+									})
+								}
+							>
+								<option value="0">Any discount</option>
+								{[10, 25, 50, 70, 75, 80, 90].map((percent) => (
+									<option key={percent} value={percent}>
+										{percent}% or more
+									</option>
+								))}
+							</select>
+						</label>
+						<label>
+							Sort by
+							<select
+								value={filters.order}
+								onChange={(event) =>
+									setFilters({ ...filters, order: event.target.value })
+								}
+							>
+								<option value="cheapest">Lowest price</option>
+								<option value="priciest">Highest price</option>
+								<option value="discount">Biggest discount</option>
+							</select>
+						</label>
+					</div>
+				</>
 			)}
 			<Sales
 				key={region + JSON.stringify(filters)}
