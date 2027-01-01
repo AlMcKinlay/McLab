@@ -6,11 +6,12 @@ export const STORAGE_KEYS = {
 	BOARD_PREFIX: "bingo.board.",
 };
 
-export const encodeBoardData = (items, name, freeSpaceText) => {
+export const encodeBoardData = (items, name, freeSpaceText, id) => {
 	const data =
-		name || freeSpaceText
+		name || freeSpaceText || id
 			? {
 					items,
+					id,
 					...(name && { name }),
 					...(freeSpaceText && { freeSpaceText }),
 				}
@@ -36,17 +37,21 @@ export const decodeBoardData = (encoded) => {
 		(freeSpaceText !== null && typeof freeSpaceText !== "string")
 	)
 		return null;
-	return { items, name, freeSpaceText };
+	if (parsed.id !== undefined && !isBoardId(parsed.id)) return null;
+	return { items, name, freeSpaceText, id: parsed.id };
 };
 
 // Existing progress uses padded, standard Base64 of the items alone.
-export function progressId(items) {
+const isBoardId = (id) => typeof id === "string" && /^board-[a-f0-9-]{36}$/.test(id);
+
+export function progressId({ id, items }) {
+	if (isBoardId(id)) return id;
 	const encoded = encodeToURL(items).replace(/-/g, "+").replace(/_/g, "/");
 	return encoded.padEnd(Math.ceil(encoded.length / 4) * 4, "=");
 }
 
 export const generateBoardId = () => {
-	return Date.now().toString(36) + Math.random().toString(36).substr(2);
+	return "board-" + crypto.randomUUID();
 };
 
 export const getBoardDataFromUrl = () => {
@@ -58,8 +63,8 @@ export const getBoardDataFromUrl = () => {
 	return null;
 };
 
-export const createShareUrl = (items, name, freeSpaceText) => {
-	const encoded = encodeBoardData(items, name, freeSpaceText);
+export const createShareUrl = (items, name, freeSpaceText, id) => {
+	const encoded = encodeBoardData(items, name, freeSpaceText, isBoardId(id) ? id : undefined);
 	const baseUrl = window.location.origin + window.location.pathname;
 	return `${baseUrl}?board=${encoded}`;
 };
@@ -117,7 +122,7 @@ export const deleteBoardProgress = (boardId) => {
 export const addBoardToHistory = (board) => {
 	const boards = loadBoards();
 	const boardExists = boards.some(
-		(b) => JSON.stringify(b.items) === JSON.stringify(board.items),
+		(b) => progressId(b) === progressId(board),
 	);
 
 	if (!boardExists) {
