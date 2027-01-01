@@ -1,4 +1,4 @@
-import {emptyDraft, loadDraft, saveDraft} from "../utils/draft";
+import { emptyDraft, loadDraft, saveDraft } from "../utils/draft";
 import { useState, useEffect } from "react";
 import styled from "styled-components";
 import {
@@ -32,9 +32,12 @@ function drawItems(pool) {
 
 function GeneratorPage() {
 	const [draft, setDraft] = useState(loadDraft);
-	const {args, name, quantity, freeSpaceText} = draft;
-	const updateDraft = (changes) => setDraft(current => ({...current, ...changes}));
-	useEffect(() => { saveDraft(draft); }, [draft]);
+	const { args, name, quantity, freeSpaceText } = draft;
+	const updateDraft = (changes) =>
+		setDraft((current) => ({ ...current, ...changes }));
+	useEffect(() => {
+		saveDraft(draft);
+	}, [draft]);
 	const [boards, setBoards] = useState(loadBoards);
 	const [editingId, setEditingId] = useState(null);
 	const [editingName, setEditingName] = useState("");
@@ -84,12 +87,7 @@ function GeneratorPage() {
 				items,
 				freeSpaceText: centre,
 				createdAt: new Date().toISOString(),
-				shareUrl: createShareUrl(
-					items,
-					boardName,
-					centre,
-					boardId,
-				),
+				shareUrl: createShareUrl(items, boardName, centre, boardId),
 			};
 			newBoards.push(newBoard);
 		}
@@ -161,7 +159,7 @@ function GeneratorPage() {
 						type="text"
 						className="game-input"
 						value={name}
-						onChange={(event) => updateDraft({name: event.target.value})}
+						onChange={(event) => updateDraft({ name: event.target.value })}
 						placeholder="Board"
 						style={{ width: "100%" }}
 					/>
@@ -186,7 +184,12 @@ function GeneratorPage() {
 							className="game-input"
 							value={quantity}
 							onChange={(event) =>
-								updateDraft({quantity: Math.min(10, Math.max(1, parseInt(event.target.value) || 1))})
+								updateDraft({
+									quantity: Math.min(
+										10,
+										Math.max(1, parseInt(event.target.value) || 1),
+									),
+								})
 							}
 							style={{ width: "100%" }}
 						/>
@@ -209,7 +212,9 @@ function GeneratorPage() {
 							type="text"
 							className="game-input"
 							value={freeSpaceText}
-							onChange={(event) => updateDraft({freeSpaceText: event.target.value})}
+							onChange={(event) =>
+								updateDraft({ freeSpaceText: event.target.value })
+							}
 							placeholder="Free space"
 							style={{ width: "100%" }}
 						/>
@@ -230,7 +235,7 @@ function GeneratorPage() {
 						id="args"
 						className="game-input"
 						value={args}
-						onChange={(event) => updateDraft({args: event.target.value})}
+						onChange={(event) => updateDraft({ args: event.target.value })}
 						placeholder="Enter newline separated values"
 					></Args>
 				</div>
@@ -238,7 +243,12 @@ function GeneratorPage() {
 					<button className="btn btn-primary" onClick={handleGenerateBoard}>
 						Generate Board
 					</button>
-					<button className="btn btn-secondary" onClick={() => setDraft(emptyDraft)}>Clear Draft</button>
+					<button
+						className="btn btn-secondary"
+						onClick={() => setDraft(emptyDraft)}
+					>
+						Clear Draft
+					</button>
 				</div>
 			</div>
 

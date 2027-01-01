@@ -7,13 +7,21 @@
    THEME MANAGEMENT
    ============================================================================ */
 
+function savedPreference() {
+	try {
+		return localStorage.getItem("theme");
+	} catch {
+		return null;
+	}
+}
+
 /**
  * Initialize theme on page load
  * Detects system preference, checks localStorage, applies theme
  */
 export function initializeTheme() {
 	// Check if user has a saved theme preference
-	const savedTheme = localStorage.getItem("theme");
+	const savedTheme = savedPreference();
 
 	// Check if system prefers dark mode
 	const media = window.matchMedia?.("(prefers-color-scheme: dark)");
@@ -33,7 +41,7 @@ export function initializeTheme() {
 
 	// Listen for system theme changes
 	const onChange = (event) => {
-		if (!localStorage.getItem("theme")) {
+		if (!savedPreference()) {
 			applyTheme(event.matches ? "dark" : "light");
 		}
 	};
@@ -50,7 +58,11 @@ export function initializeTheme() {
  */
 export function applyTheme(theme) {
 	document.documentElement.setAttribute("data-theme", theme);
-	localStorage.setItem("theme", theme);
+	try {
+		localStorage.setItem("theme", theme);
+	} catch {
+		// The theme still applies for this page when persistence is blocked.
+	}
 
 	// Update the toggle button emoji if it exists
 	// Show opposite icon: in dark mode, show sun (to switch to light); in light mode, show moon (to switch to dark)

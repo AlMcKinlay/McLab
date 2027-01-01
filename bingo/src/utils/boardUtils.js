@@ -1,3 +1,4 @@
+import { read, write } from "./storage";
 import { encodeToURL, decodeFromURL } from "shared-utils";
 
 // LocalStorage keys
@@ -42,7 +43,8 @@ export const decodeBoardData = (encoded) => {
 };
 
 // Existing progress uses padded, standard Base64 of the items alone.
-const isBoardId = (id) => typeof id === "string" && /^board-[a-f0-9-]{36}$/.test(id);
+const isBoardId = (id) =>
+	typeof id === "string" && /^board-[a-f0-9-]{36}$/.test(id);
 
 export function progressId({ id, items }) {
 	if (isBoardId(id)) return id;
@@ -64,13 +66,18 @@ export const getBoardDataFromUrl = () => {
 };
 
 export const createShareUrl = (items, name, freeSpaceText, id) => {
-	const encoded = encodeBoardData(items, name, freeSpaceText, isBoardId(id) ? id : undefined);
+	const encoded = encodeBoardData(
+		items,
+		name,
+		freeSpaceText,
+		isBoardId(id) ? id : undefined,
+	);
 	const baseUrl = window.location.origin + window.location.pathname;
 	return `${baseUrl}?board=${encoded}`;
 };
 
 export const loadBoards = () => {
-	const saved = localStorage.getItem(STORAGE_KEYS.SAVED_BOARDS);
+	const saved = read(STORAGE_KEYS.SAVED_BOARDS);
 	if (saved) {
 		try {
 			const boards = JSON.parse(saved);
@@ -91,11 +98,11 @@ export const loadBoards = () => {
 };
 
 export const saveBoards = (boards) => {
-	localStorage.setItem(STORAGE_KEYS.SAVED_BOARDS, JSON.stringify(boards));
+	write(STORAGE_KEYS.SAVED_BOARDS, JSON.stringify(boards));
 };
 
 export const loadBoardProgress = (boardId) => {
-	const saved = localStorage.getItem(`${STORAGE_KEYS.BOARD_PREFIX}${boardId}`);
+	const saved = read(`${STORAGE_KEYS.BOARD_PREFIX}${boardId}`);
 	if (saved) {
 		try {
 			const progress = JSON.parse(saved);
@@ -109,21 +116,16 @@ export const loadBoardProgress = (boardId) => {
 };
 
 export const saveBoardProgress = (boardId, progress) => {
-	localStorage.setItem(
-		`${STORAGE_KEYS.BOARD_PREFIX}${boardId}`,
-		JSON.stringify(progress),
-	);
+	write(`${STORAGE_KEYS.BOARD_PREFIX}${boardId}`, JSON.stringify(progress));
 };
 
 export const deleteBoardProgress = (boardId) => {
-	localStorage.removeItem(`${STORAGE_KEYS.BOARD_PREFIX}${boardId}`);
+	write(`${STORAGE_KEYS.BOARD_PREFIX}${boardId}`, null);
 };
 
 export const addBoardToHistory = (board) => {
 	const boards = loadBoards();
-	const boardExists = boards.some(
-		(b) => progressId(b) === progressId(board),
-	);
+	const boardExists = boards.some((b) => progressId(b) === progressId(board));
 
 	if (!boardExists) {
 		boards.unshift(board);
