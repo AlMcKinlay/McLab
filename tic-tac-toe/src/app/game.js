@@ -28,6 +28,7 @@ const corners = [
 
 export function newGame() {
 	return {
+		moves: [],
 		board: Array(BOARD_SIZE ** 2).fill(null),
 		currentPlayer: "X",
 		bullets: corners,
@@ -72,6 +73,7 @@ export function play(game, index) {
 	}
 	const { winner, draw } = evaluateBoard(next);
 	return {
+		moves: [...game.moves, index],
 		board: next,
 		currentPlayer:
 			winner || draw ? currentPlayer : currentPlayer === "X" ? "O" : "X",

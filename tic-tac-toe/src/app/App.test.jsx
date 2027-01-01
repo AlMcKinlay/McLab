@@ -71,3 +71,21 @@ it("allows the next turn immediately with reduced motion", () => {
 	clickCell(4);
 	expect(screen.getByText("O")).toBeTruthy();
 });
+
+it("restores a row clear mid-flight as a completed move", () => {
+	render(<App />);
+	[1, 4, 0].forEach(clickCell);
+	cleanup();
+	render(<App />);
+	expect(screen.getByText("Current player: O")).toBeTruthy();
+	expect(screen.getByText("O")).toBeTruthy();
+	expect(screen.queryByText("X")).toBeNull();
+	expect(screen.getByRole("button", {name:"Row 1, column 1: empty"}).disabled).toBe(false);
+});
+
+it("rejects an impossible saved sequence", () => {
+	localStorage.setItem("tic-tac-toe.session.v1", JSON.stringify({moves:[1,1]}));
+	render(<App />);
+	expect(screen.queryByText("X")).toBeNull();
+	expect(screen.getByText("Current player: X")).toBeTruthy();
+});
