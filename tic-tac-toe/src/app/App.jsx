@@ -1,16 +1,18 @@
-import {restore, save} from "./session";
+import { restore, save } from "./session";
 import { useEffect, useState } from "react";
 import { initializeTheme } from "shared-utils";
 import "./App.css";
 
-import { newGame, evaluateBoard, bulletAt, play } from "./game";
+import { totals, newGame, evaluateBoard, bulletAt, play } from "./game";
 
 const BULLET_DURATION_MS = 650;
 
 function App() {
 	const [game, setGame] = useState(restore);
 	const [saved, setSaved] = useState(true);
-	useEffect(() => { setSaved(save(game)); }, [game]);
+	useEffect(() => {
+		setSaved(save(game));
+	}, [game]);
 	const { board, currentPlayer, projectile } = game;
 	const { winner, winningLine, draw: isDraw } = evaluateBoard(board);
 
@@ -23,6 +25,7 @@ function App() {
 		return () => clearTimeout(timer);
 	}, [projectile]);
 
+	const scores = totals(game);
 	const statusMessage = winner
 		? `Winner: ${winner}`
 		: isDraw
@@ -48,6 +51,11 @@ function App() {
 
 			<main className="tic-main">
 				<div className="tic-panel">
+					<div className="tic-score" role="group" aria-label="Session scores">
+						<span>X wins: {scores.X}</span>
+						<span>Draws: {scores.draws}</span>
+						<span>O wins: {scores.O}</span>
+					</div>
 					<div className="tic-status" role="status">
 						{statusMessage}
 					</div>
@@ -63,10 +71,12 @@ function App() {
 								cell || winner || isDraw || projectile,
 							);
 							const triggerCellAction = () => {
-								const instant = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-								setGame(previous => {
+								const instant = window.matchMedia?.(
+									"(prefers-reduced-motion: reduce)",
+								).matches;
+								setGame((previous) => {
 									const next = play(previous, index);
-									return instant ? {...next, projectile:null} : next;
+									return instant ? { ...next, projectile: null } : next;
 								});
 							};
 
@@ -113,14 +123,34 @@ function App() {
 						) : null}
 					</div>
 
-					{!saved && <p role="alert">Storage unavailable. Refreshing may lose your game.</p>}
+					{!saved && (
+						<p role="alert">
+							Storage unavailable. Refreshing may lose your game.
+						</p>
+					)}
 					<div className="tic-actions">
+						{(winner || isDraw) && (
+							<button
+								className="btn btn-primary"
+								onClick={() => setGame(newGame(scores))}
+							>
+								Rematch
+							</button>
+						)}
 						<button
-							type="button"
-							className="btn btn-primary"
-							onClick={() => setGame(newGame())}
+							className="btn btn-secondary"
+							onClick={() => {
+								if (
+									(!game.moves.length &&
+										!scores.X &&
+										!scores.O &&
+										!scores.draws) ||
+									window.confirm("Clear the board and all session scores?")
+								)
+									setGame(newGame());
+							}}
 						>
-							Reset game
+							Reset session
 						</button>
 					</div>
 				</div>

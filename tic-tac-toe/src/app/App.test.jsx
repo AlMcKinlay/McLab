@@ -24,7 +24,8 @@ it("cancels the old timer when resetting during a row clear", () => {
 	render(<App />);
 	clickCell(0);
 	act(() => vi.advanceTimersByTime(400));
-	fireEvent.click(screen.getByText("Reset game"));
+	vi.stubGlobal("confirm", () => true);
+	fireEvent.click(screen.getByText("Reset session"));
 	clickCell(8);
 	act(() => vi.advanceTimersByTime(250));
 	clickCell(4);
@@ -50,13 +51,14 @@ it("announces turns and wins and disables every action after a win", () => {
 	[1, 4, 2, 5].forEach(clickCell);
 	expect(screen.getByRole("status").textContent).toBe("Winner: X");
 	expect(document.querySelectorAll(".tic-cell:disabled")).toHaveLength(9);
-	fireEvent.click(screen.getByText("Reset game"));
+	vi.stubGlobal("confirm", () => true);
+	fireEvent.click(screen.getByText("Reset session"));
 	expect(screen.getByRole("status").textContent).toBe("Current player: X");
 	expect(screen.getAllByRole("button", { name: /clear row/ })).toHaveLength(2);
 });
 
 function reduceMotion() {
-	vi.stubGlobal("matchMedia", query => ({
+	vi.stubGlobal("matchMedia", (query) => ({
 		matches: query.includes("reduced-motion"),
 		addEventListener: vi.fn(),
 		removeEventListener: vi.fn(),
@@ -80,12 +82,49 @@ it("restores a row clear mid-flight as a completed move", () => {
 	expect(screen.getByText("Current player: O")).toBeTruthy();
 	expect(screen.getByText("O")).toBeTruthy();
 	expect(screen.queryByText("X")).toBeNull();
-	expect(screen.getByRole("button", {name:"Row 1, column 1: empty"}).disabled).toBe(false);
+	expect(
+		screen.getByRole("button", { name: "Row 1, column 1: empty" }).disabled,
+	).toBe(false);
 });
 
 it("rejects an impossible saved sequence", () => {
-	localStorage.setItem("tic-tac-toe.session.v1", JSON.stringify({moves:[1,1]}));
+	localStorage.setItem(
+		"tic-tac-toe.session.v1",
+		JSON.stringify({ moves: [1, 1] }),
+	);
 	render(<App />);
 	expect(screen.queryByText("X")).toBeNull();
 	expect(screen.getByText("Current player: X")).toBeTruthy();
+});
+
+it("counts wins once across reloads, alternates starters and confirms a reset", () => {
+	render(<App />);
+	[3, 1, 4, 2, 5].forEach(clickCell);
+	cleanup();
+	render(<App />);
+	expect(screen.getByText("X wins: 1")).toBeTruthy();
+	fireEvent.click(screen.getByText("Rematch"));
+	expect(screen.getByText("Current player: O")).toBeTruthy();
+	[3, 1, 4, 2, 5].forEach(clickCell);
+	expect(screen.getByText("O wins: 1")).toBeTruthy();
+	fireEvent.click(screen.getByText("Rematch"));
+	expect(screen.getByText("Current player: X")).toBeTruthy();
+	vi.stubGlobal(
+		"confirm",
+		vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true),
+	);
+	fireEvent.click(screen.getByText("Reset session"));
+	expect(screen.getByText("X wins: 1")).toBeTruthy();
+	fireEvent.click(screen.getByText("Reset session"));
+	expect(screen.getByText("X wins: 0")).toBeTruthy();
+	expect(screen.getByText("O wins: 0")).toBeTruthy();
+});
+
+it("counts a draw and starts the rematch with O", () => {
+	reduceMotion();
+	render(<App />);
+	[0, 8, 0, 1, 2, 4, 3, 5, 7, 6, 8].forEach(clickCell);
+	expect(screen.getByText("Draws: 1")).toBeTruthy();
+	fireEvent.click(screen.getByText("Rematch"));
+	expect(screen.getByText("Current player: O")).toBeTruthy();
 });

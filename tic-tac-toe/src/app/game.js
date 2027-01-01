@@ -26,11 +26,12 @@ const corners = [
 	},
 ];
 
-export function newGame() {
+export function newGame(scores = { X: 0, O: 0, draws: 0 }) {
 	return {
+		scores,
 		moves: [],
 		board: Array(BOARD_SIZE ** 2).fill(null),
-		currentPlayer: "X",
+		currentPlayer: (scores.X + scores.O + scores.draws) % 2 ? "O" : "X",
 		bullets: corners,
 		projectile: null,
 	};
@@ -73,6 +74,7 @@ export function play(game, index) {
 	}
 	const { winner, draw } = evaluateBoard(next);
 	return {
+		scores: game.scores,
 		moves: [...game.moves, index],
 		board: next,
 		currentPlayer:
@@ -80,4 +82,13 @@ export function play(game, index) {
 		bullets: bullet ? bullets.filter((item) => item !== bullet) : bullets,
 		projectile: bullet ?? null,
 	};
+}
+
+// Stored scores cover earlier rounds only. Include this board exactly once.
+export function totals(game) {
+	const { winner, draw } = evaluateBoard(game.board);
+	const scores = { ...game.scores };
+	if (winner) scores[winner]++;
+	if (draw) scores.draws++;
+	return scores;
 }

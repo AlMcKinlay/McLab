@@ -6,8 +6,17 @@ const key = "tic-tac-toe.session.v1";
 export function restore() {
 	try {
 		const saved = JSON.parse(localStorage.getItem(key));
-		if (!Array.isArray(saved?.moves) || saved.moves.length > 15) return newGame();
-		let game = newGame();
+		if (!Array.isArray(saved?.moves) || saved.moves.length > 15)
+			return newGame();
+		const scores = saved.scores;
+		if (
+			scores !== undefined &&
+			!["X", "O", "draws"].every(
+				(key) => Number.isSafeInteger(scores?.[key]) && scores[key] >= 0,
+			)
+		)
+			return newGame();
+		let game = newGame(scores);
 		for (const move of saved.moves) {
 			const next = play(game, move);
 			if (next === game) return newGame();
@@ -19,9 +28,9 @@ export function restore() {
 	}
 }
 
-export function save({moves}) {
+export function save({ moves, scores }) {
 	try {
-		localStorage.setItem(key, JSON.stringify({moves}));
+		localStorage.setItem(key, JSON.stringify({ moves, scores }));
 		return true;
 	} catch {
 		return false;
