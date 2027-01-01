@@ -1,4 +1,4 @@
-import { formatDexName } from "../output";
+import Boxes from "./Boxes";
 import { useState } from "react";
 import PokemonCard from "./PokemonCard";
 
@@ -13,14 +13,6 @@ function SavedListView({
 }) {
 	const [isEditingName, setIsEditingName] = useState(false);
 	const [editingName, setEditingName] = useState("");
-
-	const chunkIntoRows = (items, rowSize) => {
-		const rows = [];
-		for (let i = 0; i < items.length; i += rowSize) {
-			rows.push(items.slice(i, i + rowSize));
-		}
-		return rows;
-	};
 
 	const startRename = () => {
 		setEditingName(list?.name || "");
@@ -164,169 +156,34 @@ function SavedListView({
 			</div>
 
 			{isBoxView ? (
-				<div className="box-list">
-					{hasRegionalGroups
-						? (() => {
-								const groupedByDex = list.pokemon.reduce((acc, pokemon) => {
-									const dexName = pokemon.dexGroupName || "regional-dex";
-									if (!acc[dexName]) {
-										acc[dexName] = [];
-									}
-									acc[dexName].push(pokemon);
-									return acc;
-								}, {});
-
-								const dexGroupOrder = [];
-								list.pokemon.forEach((pokemon) => {
-									const dexName = pokemon.dexGroupName || "regional-dex";
-									if (!dexGroupOrder.includes(dexName)) {
-										dexGroupOrder.push(dexName);
-									}
-								});
-
-								return dexGroupOrder.flatMap((dexName) => {
-									const dexPokemon = groupedByDex[dexName] || [];
-									const dexBoxes = dexPokemon.reduce(
-										(grouped, pokemon, index) => {
-											const boxNumber = Math.floor(index / 30) + 1;
-											if (!grouped[boxNumber]) {
-												grouped[boxNumber] = [];
-											}
-											grouped[boxNumber].push(pokemon);
-											return grouped;
-										},
-										{},
-									);
-
-									const sortedBoxNumbers = Object.keys(dexBoxes)
-										.map((value) => Number(value))
-										.sort((a, b) => a - b);
-
-									return sortedBoxNumbers.map((boxNumber) => (
-										<section
-											key={`${dexName}-${boxNumber}`}
-											className="box-section"
-										>
-											<h3 className="box-title">
-												{formatDexName(dexName)} {boxNumber}
-											</h3>
-											<div className="box-grid" role="list">
-												{chunkIntoRows(dexBoxes[boxNumber], 6).map(
-													(row, rowIndex) => (
-														<div
-															className="box-row"
-															key={`${dexName}-${boxNumber}-${rowIndex}`}
-														>
-															{row.map((pokemon) => {
-																const isChecked = checkedIds.has(
-																	String(pokemon.id),
-																);
-																return (
-																	<div
-																		key={pokemon.id}
-																		className={`box-cell saved-box-cell ${isChecked ? "done" : ""}`}
-																	>
-																		<label>
-																			<input
-																				type="checkbox"
-																				checked={isChecked}
-																				onChange={() =>
-																					onToggleChecked(
-																						list.id,
-																						String(pokemon.id),
-																					)
-																				}
-																			/>
-																			<PokemonCard
-																				id={pokemon.id}
-																				name={pokemon.name}
-																				displayNumber={
-																					pokemon.number ?? pokemon.id
-																				}
-																			/>
-																		</label>
-																	</div>
-																);
-															})}
-															{Array.from({ length: 6 - row.length }).map(
-																(_, idx) => (
-																	<div
-																		key={`empty-${dexName}-${boxNumber}-${rowIndex}-${idx}`}
-																		className="box-cell box-cell-empty"
-																	/>
-																),
-															)}
-														</div>
-													),
-												)}
-											</div>
-										</section>
-									));
-								});
-							})()
-						: Array.from({ length: Math.ceil(list.pokemon.length / 30) }).map(
-								(_, boxIndex) => {
-									const boxNumber = boxIndex + 1;
-									const boxPokemon = list.pokemon.slice(
-										boxIndex * 30,
-										boxIndex * 30 + 30,
-									);
-									return (
-										<section key={boxNumber} className="box-section">
-											<h3 className="box-title">Box {boxNumber}</h3>
-											<div className="box-grid" role="list">
-												{chunkIntoRows(boxPokemon, 6).map((row, rowIndex) => (
-													<div
-														className="box-row"
-														key={`${boxNumber}-${rowIndex}`}
-													>
-														{row.map((pokemon) => {
-															const isChecked = checkedIds.has(
-																String(pokemon.id),
-															);
-															return (
-																<div
-																	key={pokemon.id}
-																	className={`box-cell saved-box-cell ${isChecked ? "done" : ""}`}
-																>
-																	<label>
-																		<input
-																			type="checkbox"
-																			checked={isChecked}
-																			onChange={() =>
-																				onToggleChecked(
-																					list.id,
-																					String(pokemon.id),
-																				)
-																			}
-																		/>
-																		<PokemonCard
-																			id={pokemon.id}
-																			name={pokemon.name}
-																			displayNumber={
-																				pokemon.number ?? pokemon.id
-																			}
-																		/>
-																	</label>
-																</div>
-															);
-														})}
-														{Array.from({ length: 6 - row.length }).map(
-															(_, idx) => (
-																<div
-																	key={`empty-${boxNumber}-${rowIndex}-${idx}`}
-																	className="box-cell box-cell-empty"
-																/>
-															),
-														)}
-													</div>
-												))}
-											</div>
-										</section>
-									);
-								},
-							)}
-				</div>
+				<Boxes
+					items={list.pokemon}
+					regional={hasRegionalGroups}
+					renderCell={(pokemon) => {
+						const checked = checkedIds.has(String(pokemon.id));
+						return (
+							<div
+								key={pokemon.id}
+								className={`box-cell saved-box-cell ${checked ? "done" : ""}`}
+							>
+								<label>
+									<input
+										type="checkbox"
+										checked={checked}
+										onChange={() =>
+											onToggleChecked(list.id, String(pokemon.id))
+										}
+									/>
+									<PokemonCard
+										id={pokemon.id}
+										name={pokemon.name}
+										displayNumber={pokemon.number ?? pokemon.id}
+									/>
+								</label>
+							</div>
+						);
+					}}
+				/>
 			) : (
 				<ul className="saved-checklist">
 					{list.pokemon.map((pokemon) => {

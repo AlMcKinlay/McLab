@@ -15,7 +15,8 @@ const catalog = [
 ];
 beforeEach(() => {
 	vi.stubGlobal("fetch", async (url) => {
-		if (url.includes("/pokemon-species?")) return Response.json({ results: catalog });
+		if (url.includes("/pokemon-species?"))
+			return Response.json({ results: catalog });
 		if (url.endsWith("/type"))
 			return Response.json({
 				results: [{ name: "psychic" }, { name: "fairy" }],
@@ -136,9 +137,11 @@ it("shows a catalogue error and blocks import when offline", async () => {
 
 it("keeps a manual selection when switching tabs or failing to load a game", async () => {
 	const fallback = fetch;
-	vi.stubGlobal("fetch", async url => {
-		if (url.includes("/version?")) return Response.json({results:[{name:"red",url:"/version/1/"}]});
-		if (url.endsWith("/version/red")) return new Response(null,{status:503});
+	vi.stubGlobal("fetch", async (url) => {
+		if (url.includes("/version?"))
+			return Response.json({ results: [{ name: "red", url: "/version/1/" }] });
+		if (url.endsWith("/version/red"))
+			return new Response(null, { status: 503 });
 		return fallback(url);
 	});
 	builder();
@@ -147,12 +150,36 @@ it("keeps a manual selection when switching tabs or failing to load a game", asy
 	click("Game");
 	await screen.findByText("Red");
 	expect(screen.getByText("mew (151)")).toBeTruthy();
-	const choose = () => fireEvent.change(screen.getByLabelText("Game:"),{target:{value:"red"}});
-	vi.stubGlobal("confirm",()=>false);
+	const choose = () =>
+		fireEvent.change(screen.getByLabelText("Game:"), {
+			target: { value: "red" },
+		});
+	vi.stubGlobal("confirm", () => false);
 	choose();
 	expect(screen.getByLabelText("Game:").value).toBe("");
-	vi.stubGlobal("confirm",()=>true);
+	vi.stubGlobal("confirm", () => true);
 	choose();
 	await screen.findByText(/Could not load the game dex/);
 	expect(screen.getByText("mew (151)")).toBeTruthy();
+});
+
+it("reopens a saved regional box with its original numbers", () => {
+	localStorage.setItem(
+		storageKey,
+		JSON.stringify([
+			{
+				id: "test",
+				name: "Kanto",
+				sortMode: "regional",
+				boxView: true,
+				pokemon: [
+					{ id: "151", name: "mew", number: 1, dexGroupName: "central-kanto" },
+				],
+			},
+		]),
+	);
+	render(<App />);
+	click(/Kanto/);
+	expect(screen.getByText("Central Kanto 1")).toBeTruthy();
+	expect(screen.getByText("mew (1)")).toBeTruthy();
 });

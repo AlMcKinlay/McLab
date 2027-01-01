@@ -87,3 +87,5 @@ export function getAllPokemon() {
 	});
 	return pending;
 }
+
+export const BOX_SIZE = 30;
