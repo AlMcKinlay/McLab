@@ -9,6 +9,7 @@ export default function GameEntry({ entry, money }) {
 				) : (
 					entry.title
 				)}
+				{entry.platform && <small className="platform">{entry.platform}</small>}
 			</td>
 			<td>{money.format(entry.price)}</td>
 			<td>{entry.original === null ? "—" : money.format(entry.original)}</td>

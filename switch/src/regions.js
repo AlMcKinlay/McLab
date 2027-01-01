@@ -1,3 +1,4 @@
+import { europeanQuery } from "./filters";
 import fetchJsonp from "fetch-jsonp";
 import { americanPrice, europeanPrice } from "./prices";
 
@@ -25,21 +26,21 @@ function pageData(records, total, map, page, pages) {
 		.filter(Boolean);
 	if (records.length && !entries.length) throw new Error("Missing sale prices");
 	return {
+		total,
 		entries,
 		skipped: records.length - entries.length,
 		more: pages == null ? (page + 1) * PAGE_SIZE < total : page + 1 < pages,
 	};
 }
 
-async function loadEurope(page) {
+async function loadEurope(page, filters) {
 	const query = new URLSearchParams({
 		q: "*",
-		fq: "type:GAME AND price_has_discount_b:true AND price_lowest_f:[0 TO 4.99] AND sorting_title:*",
-		sort: "price_sorting_f asc,fs_id asc",
+		...europeanQuery(filters),
 		start: page * PAGE_SIZE,
 		rows: PAGE_SIZE,
 		wt: "json",
-		fl: "fs_id,title,url,price_sorting_f,price_regular_f,price_discount_percentage_f",
+		fl: "system_names_txt,fs_id,title,url,price_sorting_f,price_regular_f,price_discount_percentage_f",
 	});
 	const result = await fetchJsonp(
 		"https://searching.nintendo-europe.com/en/select?" + query,
