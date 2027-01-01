@@ -133,6 +133,7 @@ function PokemonList({
 					});
 				});
 
+				if (!lookup.size) throw new Error("Empty game dex");
 				return { groups: dedupedGroups, lookup };
 			})
 			.then((dexData) => {
@@ -209,7 +210,7 @@ function PokemonList({
 		let cancelled = false;
 		Promise.all(
 			candidates.map(async (pokemon) => {
-				const details = await getPokemonDetails(pokemon.url);
+				const details = await getPokemonDetails(pokemon.url).catch(() => ({}));
 				return [pokemon.name, details.species?.name || pokemon.name];
 			}),
 		)
