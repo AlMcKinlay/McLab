@@ -180,6 +180,19 @@ export default function App() {
 							))}
 						</select>
 					</label>
+					<label>
+						Sort by
+						<select
+							value={filters.order}
+							onChange={(event) =>
+								setFilters({ ...filters, order: event.target.value })
+							}
+						>
+							<option value="cheapest">Lowest price</option>
+							<option value="priciest">Highest price</option>
+							<option value="discount">Biggest discount</option>
+						</select>
+					</label>
 				</div>
 			)}
 			<Sales

@@ -20,3 +20,11 @@ it("applies strict price caps and inclusive minimum discounts", () => {
 		"price_sorting_f:[0 TO *]",
 	);
 });
+
+it.each([
+	["cheapest", "price_sorting_f asc"],
+	["priciest", "price_sorting_f desc"],
+	["discount", "price_discount_percentage_f desc,price_sorting_f asc"],
+])("uses stable server-side ordering for %s", (order, sort) => {
+	expect(europeanQuery({ ...defaults, order }).sort).toBe(sort + ",fs_id asc");
+});
