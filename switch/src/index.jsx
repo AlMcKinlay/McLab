@@ -4,10 +4,6 @@ import "shared-utils/shared-styles.css";
 import "./index.css";
 import App from "./App";
 import * as serviceWorker from "./serviceWorker";
-import { initializeTheme } from "shared-utils";
-
-// Initialize theme before rendering to prevent flickering
-initializeTheme();
 
 const root = createRoot(document.getElementById("root"));
 

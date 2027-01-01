@@ -1,4 +1,4 @@
-export default function GameEntry({ entry }) {
+export default function GameEntry({ entry, money }) {
 	return (
 		<tr>
 			<td>
@@ -10,8 +10,8 @@ export default function GameEntry({ entry }) {
 					entry.title
 				)}
 			</td>
-			<td>{entry.price.toFixed(2)}</td>
-			<td>{entry.original.toFixed(2)}</td>
+			<td>{money.format(entry.price)}</td>
+			<td>{entry.original === null ? "—" : money.format(entry.original)}</td>
 			<td>{Math.round(entry.discount)}%</td>
 		</tr>
 	);
