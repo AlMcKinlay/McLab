@@ -1,5 +1,5 @@
 import styled, { css } from "styled-components";
-import { FREE_SPACE, hasBingo, isMarked } from "../utils/lines";
+import { FREE_SPACE, winningSquares, isMarked } from "../utils/lines";
 
 const marked = css`
 	background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' preserveAspectRatio='none' viewBox='0 0 100 100'><path d='M100 0 L0 100 ' stroke='white' stroke-width='3'/><path d='M0 0 L100 100 ' stroke='white' stroke-width='3'/></svg>") !important;
@@ -15,9 +15,9 @@ const marked = css`
 
 const BingoCard = styled.div`
 	display: grid;
-	grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
-	grid-template-rows: 1fr 1fr 1fr 1fr 1fr;
-	gap: 12px;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	grid-auto-rows: minmax(4rem, auto);
+	gap: clamp(3px, 1vw, 12px);
 	width: 100%;
 	height: 100%;
 
@@ -31,11 +31,14 @@ const BingoCard = styled.div`
 		border: 2px solid var(--border-primary);
 		border-radius: 6px;
 		background: var(--bg-card);
-		padding: 1rem;
+		padding: clamp(3px, 1.5vw, 1rem);
+		min-width: 0;
+		white-space: normal;
+		overflow-wrap: anywhere;
 		cursor: pointer;
 		transition: all 0.2s;
 		font-weight: 600;
-		font-size: 0.95rem;
+		font-size: clamp(0.75rem, 2.4vw, 0.95rem);
 		text-align: center;
 		word-break: break-word;
 		min-height: 80px;
@@ -49,6 +52,10 @@ const BingoCard = styled.div`
 `;
 
 const Square = styled.button`
+	&[data-winning] {
+		box-shadow: inset 0 0 0 3px var(--text-contrast);
+		outline: 2px solid var(--color-success);
+	}
 	&:disabled { cursor: default; }
 	&[aria-pressed="true"] {
 		${marked}
@@ -74,6 +81,7 @@ function Board({
 	onCreateNew,
 	freeSpaceText = "Free space",
 }) {
+	const winning = winningSquares(completed);
 	let entries = [];
 	if (args.length >= 24) {
 		entries = args.slice(0, 24);
@@ -88,6 +96,7 @@ function Board({
 							<Square
 								key={index}
 								type="button"
+								data-winning={winning.has(index) || undefined}
 								disabled={index === FREE_SPACE}
 								aria-pressed={isMarked(completed, index)}
 								onClick={() => complete(index)}
@@ -96,7 +105,7 @@ function Board({
 							</Square>
 						))}
 					</BingoCard>
-					{hasBingo(completed) && <p role="status">Bingo!</p>}
+					{winning.size > 0 && <p role="status">Bingo!</p>}
 					<div
 						style={{
 							display: "flex",

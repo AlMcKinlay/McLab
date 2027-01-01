@@ -12,7 +12,7 @@ import PageHeader from "../components/PageHeader";
 const BingoWrapper = styled.div`
 	width: 100%;
 	max-width: 900px;
-	aspect-ratio: 1;
+	min-width: 0;
 	margin: 2rem auto;
 `;
 
@@ -20,7 +20,8 @@ const ViewerContainer = styled.div`
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	padding: 2rem;
+	box-sizing: border-box;
+	padding: clamp(6px, 2vw, 2rem);
 	width: 100%;
 `;
 
