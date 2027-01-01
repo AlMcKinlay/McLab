@@ -154,3 +154,12 @@ it("undoes a win without losing the other marks on reload", () => {
 	click(items[1]);
 	expect(screen.getByRole("status")).toBeTruthy();
 });
+
+it("counts case and whitespace variants and the free space only once", () => {
+	open();
+	fill("Free Space Text:", "Bonus");
+	fill("Bingo Items:", [...items.slice(1), " SQUARE   1 ", "bonus"].join("\n"));
+	click("Generate Board");
+	expect(screen.getByText(/24 distinct/)).toBeTruthy();
+	expect(loadBoards()).toEqual([]);
+});
