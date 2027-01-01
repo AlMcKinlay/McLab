@@ -35,7 +35,7 @@ function SelectionList({
 		(items, meta) => {
 			if (!gameFilter.game || meta.game !== gameFilter.game) return;
 			if (meta.error || meta.gameReady) {
-				replaceSelectedPokemon(meta.error ? [] : items);
+				if (!meta.error && items.length) replaceSelectedPokemon(items);
 				setIsGameLoading(false);
 			}
 		},
@@ -52,9 +52,6 @@ function SelectionList({
 			setIsGameLoading(false);
 		}
 
-		if (activeTab === "game" && !gameFilter.game) {
-			replaceSelectedPokemon([]);
-		}
 	}, [
 		gameFilter.game,
 		onGameChange,
@@ -172,7 +169,7 @@ function SelectionList({
 				<button
 					type="button"
 					className={`tab-btn ${activeTab === "game" ? "active" : ""}`}
-					onClick={() => setActiveTab("game")}
+					onClick={() => { if (activeTab !== "game") setGameFilter({game:""}); setActiveTab("game"); }}
 				>
 					Game
 				</button>
@@ -197,7 +194,10 @@ function SelectionList({
 					<Filter
 						mode="game"
 						gameFilter={gameFilter}
-						setGameFilter={setGameFilter}
+						setGameFilter={(next) => {
+							if (next.game && selected.length && !window.confirm("Replace your current selection with this game’s Pokédex?")) return;
+							setGameFilter(next);
+						}}
 					></Filter>
 					{isGameLoading ? (
 						<div className="game-loading" aria-live="polite">

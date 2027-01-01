@@ -232,9 +232,7 @@ function App() {
 					<div className="list">
 						<SavedListsHome
 							savedLists={savedLists}
-							onCreateNew={() =>
-								setActiveView({ type: "builder", listId: null })
-							}
+							onCreateNew={() => { clear(); setActiveView({ type: "builder", listId: null }); }}
 							onOpenList={(listId) => setActiveView({ type: "saved", listId })}
 							onRenameList={renameSavedList}
 							onDeleteList={deleteSavedList}
