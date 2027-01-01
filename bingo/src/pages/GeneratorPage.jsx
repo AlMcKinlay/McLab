@@ -44,13 +44,19 @@ function GeneratorPage() {
 	}, [boards]);
 
 	const handleGenerateBoard = () => {
-		const pool = args
-			.split("\n")
-			.map((line) => line.trim())
-			.filter(Boolean);
+		const centre = freeSpaceText.trim() || "Free space";
+		const key = (text) => text.normalize().toLowerCase().replace(/\s+/g, " ");
+		const seen = new Set([key(centre)]);
+		const pool = [];
+		for (const line of args.split("\n")) {
+			const item = line.trim();
+			if (!item || seen.has(key(item))) continue;
+			seen.add(key(item));
+			pool.push(item);
+		}
 		if (pool.length < 24) {
 			setNotification({
-				message: "You need at least 24 items to generate a bingo board",
+				message: "You need at least 24 distinct items besides the free space",
 				type: "error",
 			});
 			setTimeout(() => setNotification(null), 3000);
@@ -75,12 +81,12 @@ function GeneratorPage() {
 				id: boardId,
 				name: boardName,
 				items,
-				freeSpaceText: freeSpaceText.trim() || "Free space",
+				freeSpaceText: centre,
 				createdAt: new Date().toISOString(),
 				shareUrl: createShareUrl(
 					items,
 					boardName,
-					freeSpaceText.trim() || "Free space",
+					centre,
 				),
 			};
 			newBoards.push(newBoard);
