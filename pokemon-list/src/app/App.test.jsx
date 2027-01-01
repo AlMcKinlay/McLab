@@ -183,3 +183,24 @@ it("reopens a saved regional box with its original numbers", () => {
 	expect(screen.getByText("Central Kanto 1")).toBeTruthy();
 	expect(screen.getByText("mew (1)")).toBeTruthy();
 });
+
+it("imports old form names from both export formats without duplicating species", async () => {
+	vi.stubGlobal("fetch", async (url) =>
+		Response.json({
+			results: url.includes("/pokemon-species?")
+				? [{ name: "maushold", url: "/pokemon-species/925/" }]
+				: [],
+		}),
+	);
+	builder();
+	click("Text");
+	await waitFor(() => expect(screen.getByText("Import names").disabled).toBe(false));
+	fireEvent.change(screen.getByRole("textbox"), {
+		target: {
+			value: "maushold-family-of-four (925)\nmaushold-family-of-four | dex: 925 | box: 31\nmaushold",
+		},
+	});
+	click("Import names");
+	expect(screen.getByText("Imported 1 Pokémon.")).toBeTruthy();
+	expect(screen.getByText("maushold (925)")).toBeTruthy();
+});

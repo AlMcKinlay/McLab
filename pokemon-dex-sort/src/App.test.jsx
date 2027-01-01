@@ -61,3 +61,21 @@ it.each([503, 200])(
 		expect(screen.getByText("Sort by National Dex").disabled).toBe(true);
 	},
 );
+
+it("sorts legacy forms alongside species without dropping distinct input lines", async () => {
+	vi.stubGlobal("fetch", async () =>
+		Response.json({
+			results: [{ name: "deoxys", url: "/pokemon-species/386/" }],
+		}),
+	);
+	render(<App />);
+	fireEvent.change(screen.getByLabelText("Input Names"), {
+		target: { value: "Deoxys Normal\ndeoxys\ndeoxys-speed" },
+	});
+	await screen.findByText("Input entries: 3");
+	fireEvent.click(screen.getByText("Sort by National Dex"));
+	expect(screen.getByLabelText("Sorted Output").value).toBe(
+		"Deoxys Normal | dex: 386 | box: 13\ndeoxys | dex: 386 | box: 13",
+	);
+	expect(screen.getByText("Unknown names (1): deoxys-speed")).toBeTruthy();
+});

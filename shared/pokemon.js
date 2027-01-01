@@ -1,5 +1,46 @@
+// Default-form names emitted by the old /pokemon catalogue, matched by Dex ID.
+const legacyNames = new Map([
+	["deoxys-normal", "deoxys"],
+	["wormadam-plant", "wormadam"],
+	["giratina-altered", "giratina"],
+	["shaymin-land", "shaymin"],
+	["basculin-red-striped", "basculin"],
+	["darmanitan-standard", "darmanitan"],
+	["frillish-male", "frillish"],
+	["jellicent-male", "jellicent"],
+	["tornadus-incarnate", "tornadus"],
+	["thundurus-incarnate", "thundurus"],
+	["landorus-incarnate", "landorus"],
+	["keldeo-ordinary", "keldeo"],
+	["meloetta-aria", "meloetta"],
+	["pyroar-male", "pyroar"],
+	["meowstic-male", "meowstic"],
+	["aegislash-shield", "aegislash"],
+	["pumpkaboo-average", "pumpkaboo"],
+	["gourgeist-average", "gourgeist"],
+	["zygarde-50", "zygarde"],
+	["oricorio-baile", "oricorio"],
+	["lycanroc-midday", "lycanroc"],
+	["wishiwashi-solo", "wishiwashi"],
+	["minior-red-meteor", "minior"],
+	["mimikyu-disguised", "mimikyu"],
+	["toxtricity-amped", "toxtricity"],
+	["eiscue-ice", "eiscue"],
+	["indeedee-male", "indeedee"],
+	["morpeko-full-belly", "morpeko"],
+	["urshifu-single-strike", "urshifu"],
+	["basculegion-male", "basculegion"],
+	["enamorus-incarnate", "enamorus"],
+	["oinkologne-male", "oinkologne"],
+	["maushold-family-of-four", "maushold"],
+	["squawkabilly-green-plumage", "squawkabilly"],
+	["palafin-zero", "palafin"],
+	["tatsugiri-curly", "tatsugiri"],
+	["dudunsparce-two-segment", "dudunsparce"],
+]);
+
 export function pokemonNameKey(name) {
-	return name
+	const key = name
 		.trim()
 		.toLowerCase()
 		.normalize("NFD")
@@ -8,6 +49,7 @@ export function pokemonNameKey(name) {
 		.replace(/♀/g, "-f")
 		.replace(/♂/g, "-m")
 		.replace(/[\s-]+/g, "-");
+	return legacyNames.get(key) ?? key;
 }
 
 export function pokemonId(pokemon) {
