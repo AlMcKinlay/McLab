@@ -141,3 +141,16 @@ it("offers the board URL when clipboard access is unavailable", async () => {
 	const field = await screen.findByLabelText("Copy board link");
 	expect(field.value).toBe(screen.getByText("Open").href);
 });
+
+it("undoes a win without losing the other marks on reload", () => {
+	const url = "/bingo/?board=" + encodeURIComponent(btoa(JSON.stringify(items)));
+	open(url);
+	items.slice(0, 5).forEach(click);
+	expect(screen.getByRole("status")).toBeTruthy();
+	click(items[1]);
+	open(url);
+	expect(screen.queryByRole("status")).toBeNull();
+	expect(screen.getByText(items[1]).getAttribute("aria-pressed")).toBe("false");
+	click(items[1]);
+	expect(screen.getByRole("status")).toBeTruthy();
+});

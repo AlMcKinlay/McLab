@@ -58,7 +58,7 @@ function ViewerPage({ data }) {
 					<Bingo
 						args={boardItems}
 						completed={completed}
-						complete={(index) => setCompleted({ ...completed, [index]: true })}
+						complete={(index) => setCompleted(previous => ({ ...previous, [index]: !previous[index] }))}
 						clearChecked={clearChecked}
 						needMore={false}
 						onCreateNew={window.location.pathname}
