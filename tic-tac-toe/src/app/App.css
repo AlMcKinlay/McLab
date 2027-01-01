@@ -210,3 +210,16 @@
 		transition: none;
 	}
 }
+
+.tic-score {
+	display: flex;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.tic-actions {
+	flex-wrap: wrap;
+	gap: 0.75rem;
+}
