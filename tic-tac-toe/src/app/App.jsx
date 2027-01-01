@@ -59,8 +59,13 @@ function App() {
 							const isDisabled = Boolean(
 								cell || winner || isDraw || projectile,
 							);
-							const triggerCellAction = () =>
-								setGame((previous) => play(previous, index));
+							const triggerCellAction = () => {
+								const instant = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+								setGame(previous => {
+									const next = play(previous, index);
+									return instant ? {...next, projectile:null} : next;
+								});
+							};
 
 							return (
 								<button
