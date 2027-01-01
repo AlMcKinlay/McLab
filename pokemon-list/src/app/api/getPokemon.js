@@ -18,7 +18,6 @@ async function request(url) {
 	}
 }
 
-export const getPokemonDetails = request;
 export const getAllTypes = () => request(`${base}/type`);
 export const getTypeDetails = (name) => request(`${base}/type/${name}`);
 export const getAllVersions = () => request(`${base}/version?limit=200`);

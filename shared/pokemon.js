@@ -15,22 +15,41 @@ export function pokemonId(pokemon) {
 }
 
 async function download() {
-	const response = await fetch(
-		"https://pokeapi.co/api/v2/pokemon?offset=0&limit=1025", {signal: AbortSignal.timeout(15000)},
-	);
-	if (!response.ok) throw new Error("Pokémon list request failed");
-	const { results } = await response.json();
-	if (!valid(results)) throw new Error("Invalid Pokémon list");
-	return results;
+	const endpoint = "https://pokeapi.co/api/v2/pokemon-species";
+	let url = endpoint + "?offset=0&limit=1200";
+	const items = [];
+	const visited = new Set();
+	while (url) {
+		if (visited.has(url) || !url.startsWith(endpoint + "?"))
+			throw new Error("Invalid catalogue page");
+		visited.add(url);
+		const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+		if (!response.ok) throw new Error("Pokémon list request failed");
+		const { results, next, count } = await response.json();
+		if (!valid(results)) throw new Error("Invalid Pokémon list");
+		items.push(...results);
+		if (!next && count !== undefined && items.length !== count)
+			throw new Error("Incomplete catalogue");
+		url = next;
+	}
+	return items;
 }
 
 function valid(items) {
-	return Array.isArray(items) && items.length > 0 &&
-		items.every(item => typeof item?.name === "string" && item.name &&
-			typeof item.url === "string" && pokemonId(item));
+	return (
+		Array.isArray(items) &&
+		items.length > 0 &&
+		items.every(
+			(item) =>
+				typeof item?.name === "string" &&
+				item.name &&
+				typeof item.url === "string" &&
+				pokemonId(item),
+		)
+	);
 }
 
-const key = "mclab.pokemon.v1";
+const key = "mclab.pokemon-species.v1";
 const day = 24 * 60 * 60 * 1000;
 let pending;
 
@@ -55,7 +74,7 @@ async function load() {
 		throw error;
 	}
 	try {
-		localStorage.setItem(key, JSON.stringify({time: Date.now(), items}));
+		localStorage.setItem(key, JSON.stringify({ time: Date.now(), items }));
 	} catch {
 		// Quota errors must not prevent use of the live catalogue.
 	}
@@ -63,6 +82,8 @@ async function load() {
 }
 
 export function getAllPokemon() {
-	pending ??= load().finally(() => { pending = undefined; });
+	pending ??= load().finally(() => {
+		pending = undefined;
+	});
 	return pending;
 }
