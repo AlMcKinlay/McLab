@@ -1,12 +1,24 @@
+import { read, write } from "./storage";
 const key = "bingo.draft";
-export const emptyDraft = {args:"", name:"", quantity:1, freeSpaceText:"Free space"};
+export const emptyDraft = {
+	args: "",
+	name: "",
+	quantity: 1,
+	freeSpaceText: "Free space",
+};
 
 export function loadDraft() {
 	try {
-		const draft = JSON.parse(localStorage.getItem(key));
-		if (typeof draft?.args === "string" && typeof draft.name === "string" &&
-			typeof draft.freeSpaceText === "string" && Number.isInteger(draft.quantity) &&
-			draft.quantity >= 1 && draft.quantity <= 10) return draft;
+		const draft = JSON.parse(read(key));
+		if (
+			typeof draft?.args === "string" &&
+			typeof draft.name === "string" &&
+			typeof draft.freeSpaceText === "string" &&
+			Number.isInteger(draft.quantity) &&
+			draft.quantity >= 1 &&
+			draft.quantity <= 10
+		)
+			return draft;
 	} catch {
 		// Ignore unreadable drafts.
 	}
@@ -14,6 +26,6 @@ export function loadDraft() {
 }
 
 export function saveDraft(draft) {
-	if (draft === emptyDraft) localStorage.removeItem(key);
-	else localStorage.setItem(key, JSON.stringify(draft));
+	if (draft === emptyDraft) write(key, null);
+	else write(key, JSON.stringify(draft));
 }

@@ -12,5 +12,9 @@ export function isMarked(completed, index) {
 }
 
 export function winningSquares(completed) {
-	return new Set(lines.filter(line => line.every(index => isMarked(completed, index))).flat());
+	return new Set(
+		lines
+			.filter((line) => line.every((index) => isMarked(completed, index)))
+			.flat(),
+	);
 }

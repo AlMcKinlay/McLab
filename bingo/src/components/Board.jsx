@@ -56,7 +56,9 @@ const Square = styled.button`
 		box-shadow: inset 0 0 0 3px var(--text-contrast);
 		outline: 2px solid var(--color-success);
 	}
-	&:disabled { cursor: default; }
+	&:disabled {
+		cursor: default;
+	}
 	&[aria-pressed="true"] {
 		${marked}
 	}

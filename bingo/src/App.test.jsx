@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { loadBoards, STORAGE_KEYS } from "./utils/boardUtils";
 import App from "./App";
 
@@ -25,6 +25,7 @@ function click(text) {
 }
 
 afterEach(() => {
+	vi.restoreAllMocks();
 	cleanup();
 	localStorage.clear();
 	document.documentElement.removeAttribute("data-theme");
@@ -111,6 +112,7 @@ it.each([{}, items.slice(1), { items, name: {} }, [...items.slice(1), null]])(
 	"rejects malformed board %#",
 	(data) => {
 		open("/bingo/?board=" + encodeURIComponent(btoa(JSON.stringify(data))));
+		expect(screen.getByText(/board link is invalid/)).toBeTruthy();
 		expect(screen.getByText("Generate Board")).toBeTruthy();
 		expect(loadBoards()).toEqual([]);
 	},
@@ -143,7 +145,8 @@ it("offers the board URL when clipboard access is unavailable", async () => {
 });
 
 it("undoes a win without losing the other marks on reload", () => {
-	const url = "/bingo/?board=" + encodeURIComponent(btoa(JSON.stringify(items)));
+	const url =
+		"/bingo/?board=" + encodeURIComponent(btoa(JSON.stringify(items)));
 	open(url);
 	items.slice(0, 5).forEach(click);
 	expect(screen.getByRole("status")).toBeTruthy();
@@ -165,7 +168,8 @@ it("counts case and whitespace variants and the free space only once", () => {
 });
 
 it("isolates identical layouts by ID and shares each board's progress across reloads", () => {
-	const link = (id) => "/bingo/?board=" + encodeURIComponent(btoa(JSON.stringify({id,items})));
+	const link = (id) =>
+		"/bingo/?board=" + encodeURIComponent(btoa(JSON.stringify({ id, items })));
 	const first = link("board-" + crypto.randomUUID());
 	const second = link("board-" + crypto.randomUUID());
 	open(first);
@@ -179,7 +183,7 @@ it("isolates identical layouts by ID and shares each board's progress across rel
 
 it("highlights both winning lines and removes only the broken one", () => {
 	open("/bingo/?board=" + encodeURIComponent(btoa(JSON.stringify(items))));
-	[0,1,2,3,4,5,10,14,19].forEach(index => click(items[index]));
+	[0, 1, 2, 3, 4, 5, 10, 14, 19].forEach((index) => click(items[index]));
 	expect(document.querySelectorAll("[data-winning]")).toHaveLength(9);
 	click(items[1]);
 	expect(document.querySelectorAll("[data-winning]")).toHaveLength(5);
@@ -188,7 +192,7 @@ it("highlights both winning lines and removes only the broken one", () => {
 
 it("restores an unfinished draft and clears it independently of history", () => {
 	open();
-	fill("Bingo Items:",items.join("\n"));
+	fill("Bingo Items:", items.join("\n"));
 	click("Generate Board");
 	fill("Bingo Items:", "one\ntwo");
 	fill("Board Name:", "Draft");
@@ -203,4 +207,25 @@ it("restores an unfinished draft and clears it independently of history", () => 
 	open();
 	expect(screen.getByLabelText("Bingo Items:").value).toBe("");
 	expect(loadBoards()).toHaveLength(1);
+});
+
+it("keeps generation usable when browser storage is blocked", async () => {
+	vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+		throw new DOMException("Blocked", "SecurityError");
+	});
+	open();
+	await screen.findByRole("alert");
+	fill("Bingo Items:", items.join("\n"));
+	click("Generate Board");
+	expect(screen.getByText("Open")).toBeTruthy();
+});
+
+it("continues play after a storage quota failure", async () => {
+	vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+		throw new DOMException("Full", "QuotaExceededError");
+	});
+	open("/bingo/?board=" + encodeURIComponent(btoa(JSON.stringify(items))));
+	await screen.findByRole("alert");
+	click(items[0]);
+	expect(screen.getByText(items[0]).getAttribute("aria-pressed")).toBe("true");
 });

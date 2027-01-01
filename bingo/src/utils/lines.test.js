@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { winningSquares } from "./lines";
 
-const hasBingo = marks => winningSquares(marks).size > 0;
+const hasBingo = (marks) => winningSquares(marks).size > 0;
 
 it.each([
 	[0, 1, 2, 3, 4],
