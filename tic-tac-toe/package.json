@@ -11,7 +11,11 @@
 	"scripts": {
 		"start": "vite --config ../vite.config.mjs",
 		"dev": "npm start",
-		"build": "vite build --config ../vite.config.mjs"
+		"build": "vite build --config ../vite.config.mjs",
+		"test": "vitest run --config ../vite.config.mjs"
 	},
-	"homepage": "https://lab.yamanickill.com/tic-tac-toe"
+	"homepage": "https://lab.yamanickill.com/tic-tac-toe",
+	"devDependencies": {
+		"@testing-library/react": "^16.3.3"
+	}
 }

@@ -1,143 +1,24 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { initializeTheme } from "shared-utils";
 import "./App.css";
 
-const BOARD_SIZE = 3;
+import { newGame, evaluateBoard, bulletAt, play } from "./game";
+
 const BULLET_DURATION_MS = 650;
 
-const WINNING_LINES = [
-	[0, 1, 2],
-	[3, 4, 5],
-	[6, 7, 8],
-	[0, 3, 6],
-	[1, 4, 7],
-	[2, 5, 8],
-	[0, 4, 8],
-	[2, 4, 6],
-];
-
-const INITIAL_BULLETS = {
-	topLeft: {
-		id: "topLeft",
-		row: 0,
-		col: 0,
-		direction: "left",
-		active: true,
-	},
-	bottomRight: {
-		id: "bottomRight",
-		row: 2,
-		col: 2,
-		direction: "right",
-		active: true,
-	},
-};
-
-const evaluateBoard = (board) => {
-	for (const [a, b, c] of WINNING_LINES) {
-		if (board[a] && board[a] === board[b] && board[a] === board[c]) {
-			return { winner: board[a], winningLine: [a, b, c], draw: false };
-		}
-	}
-
-	const isDraw = board.every((cell) => Boolean(cell));
-	return { winner: null, winningLine: [], draw: isDraw };
-};
-
 function App() {
-	const [board, setBoard] = useState(Array(9).fill(null));
-	const [currentPlayer, setCurrentPlayer] = useState("X");
-	const [winner, setWinner] = useState(null);
-	const [winningLine, setWinningLine] = useState([]);
-	const [isDraw, setIsDraw] = useState(false);
-	const [bullets, setBullets] = useState(INITIAL_BULLETS);
-	const [projectile, setProjectile] = useState(null);
+	const [game, setGame] = useState(newGame);
+	const { board, currentPlayer, projectile } = game;
+	const { winner, winningLine, draw: isDraw } = evaluateBoard(board);
 
+	useEffect(initializeTheme, []);
 	useEffect(() => {
-		initializeTheme();
-	}, []);
-
-	const activeBulletCorners = useMemo(() => {
-		const cornerMap = new Set();
-		Object.values(bullets).forEach((bullet) => {
-			if (!bullet.active) {
-				return;
-			}
-			cornerMap.add(bullet.row * BOARD_SIZE + bullet.col);
-		});
-		return cornerMap;
-	}, [bullets]);
-
-	const updateGameStateFromBoard = (nextBoard) => {
-		const nextState = evaluateBoard(nextBoard);
-		setWinner(nextState.winner);
-		setWinningLine(nextState.winningLine);
-		setIsDraw(nextState.draw);
-
-		if (!nextState.winner && !nextState.draw) {
-			setCurrentPlayer(currentPlayer === "X" ? "O" : "X");
-		}
-	};
-
-	const handleCellClick = (index) => {
-		if (winner || isDraw || projectile) {
-			return;
-		}
-
-		if (board[index] || activeBulletCorners.has(index)) {
-			return;
-		}
-
-		const nextBoard = [...board];
-		nextBoard[index] = currentPlayer;
-		setBoard(nextBoard);
-		updateGameStateFromBoard(nextBoard);
-	};
-
-	const fireBullet = (bulletId) => {
-		const bullet = bullets[bulletId];
-		if (!bullet?.active || projectile) {
-			return;
-		}
-
-		const nextBoard = [...board];
-		const rowStart = bullet.row * BOARD_SIZE;
-		for (let i = 0; i < BOARD_SIZE; i += 1) {
-			nextBoard[rowStart + i] = null;
-		}
-
-		setBoard(nextBoard);
-		updateGameStateFromBoard(nextBoard);
-
-		setProjectile({
-			key: `${bullet.id}-${Date.now()}`,
-			row: bullet.row,
-			col: bullet.col,
-			direction: bullet.direction,
-		});
-
-		setBullets((prev) => ({
-			...prev,
-			[bulletId]: {
-				...prev[bulletId],
-				active: false,
-			},
-		}));
-
-		setTimeout(() => {
-			setProjectile(null);
+		if (!projectile) return;
+		const timer = setTimeout(() => {
+			setGame((previous) => ({ ...previous, projectile: null }));
 		}, BULLET_DURATION_MS);
-	};
-
-	const handleReset = () => {
-		setBoard(Array(9).fill(null));
-		setCurrentPlayer("X");
-		setWinner(null);
-		setWinningLine([]);
-		setIsDraw(false);
-		setBullets(INITIAL_BULLETS);
-		setProjectile(null);
-	};
+		return () => clearTimeout(timer);
+	}, [projectile]);
 
 	const statusMessage = winner
 		? `Winner: ${winner}`
@@ -167,27 +48,12 @@ function App() {
 					<div className="tic-board" role="grid" aria-label="Tic tac toe board">
 						{board.map((cell, index) => {
 							const isWinningCell = winningLine.includes(index);
-							const hasBullet = Object.values(bullets).find(
-								(bullet) =>
-									bullet.active &&
-									bullet.row * BOARD_SIZE + bullet.col === index,
+							const hasBullet = bulletAt(game, index);
+							const isDisabled = Boolean(
+								cell || winner || isDraw || projectile,
 							);
-
-							const isDisabled =
-								Boolean(cell) || winner || isDraw || Boolean(projectile);
-
-							const triggerCellAction = () => {
-								if (isDisabled) {
-									return;
-								}
-
-								if (hasBullet) {
-									fireBullet(hasBullet.id);
-									return;
-								}
-
-								handleCellClick(index);
-							};
+							const triggerCellAction = () =>
+								setGame((previous) => play(previous, index));
 
 							return (
 								<div
@@ -223,7 +89,7 @@ function App() {
 
 						{projectile ? (
 							<div
-								key={projectile.key}
+								key={projectile.id}
 								className={`bullet-projectile ${projectile.direction}`}
 								style={{
 									"--bullet-row": projectile.row,
@@ -244,7 +110,7 @@ function App() {
 						<button
 							type="button"
 							className="btn btn-primary"
-							onClick={handleReset}
+							onClick={() => setGame(newGame())}
 						>
 							Reset game
 						</button>
