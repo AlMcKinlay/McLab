@@ -15,7 +15,7 @@ const catalog = [
 ];
 beforeEach(() => {
 	vi.stubGlobal("fetch", async (url) => {
-		if (url.includes("/pokemon?")) return Response.json({ results: catalog });
+		if (url.includes("/pokemon-species?")) return Response.json({ results: catalog });
 		if (url.endsWith("/type"))
 			return Response.json({
 				results: [{ name: "psychic" }, { name: "fairy" }],
